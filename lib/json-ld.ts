@@ -8,6 +8,15 @@ const isoDuration = (minutes: number) => {
   return `PT${h ? `${h}H` : ""}${m || !h ? `${m}M` : ""}`;
 };
 
+/** schema.org recipeCategory from the recipe's tags (most specific first), so a dessert isn't called a main course. */
+export function recipeCategory(tags: string[]) {
+  const has = (...t: string[]) => t.some((x) => tags.includes(x));
+  if (has("dessert")) return "Dessert";
+  if (has("breakfast")) return "Breakfast";
+  if (has("dip", "mezze", "tapas", "snack", "dim sum")) return "Appetizer";
+  return "Main course";
+}
+
 /** schema.org/Recipe for rich results. Built only from our own seed data. */
 export function recipeJsonLd(r: RecipeDetail, rating?: { average: number | null; count: number }) {
   return {
@@ -19,7 +28,7 @@ export function recipeJsonLd(r: RecipeDetail, rating?: { average: number | null;
     url: absoluteUrl(`/recipes/${r.slug}`),
     author: { "@type": "Organization", name: site.name },
     recipeCuisine: r.cuisineName,
-    recipeCategory: "Main course",
+    recipeCategory: recipeCategory(r.tags),
     keywords: r.tags.join(", "),
     prepTime: isoDuration(r.prepMinutes),
     cookTime: isoDuration(r.cookMinutes),

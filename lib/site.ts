@@ -14,8 +14,18 @@ export const JA_FONTS = "https://fonts.googleapis.com/css2?family=Dela+Gothic+On
 /** Metadata `other` entry carrying a page's Japanese tab title (components/title-sync.tsx swaps it in). */
 export const jaTitle = (title: string) => ({ "title-ja": `${title} · ${site.name}` });
 
+/**
+ * Full URL for a site path. Page paths get the trailing slash the static export serves (next.config.ts
+ * `trailingSlash: true`), so the sitemap, JSON-LD and canonical tags all name the same URL; files such as
+ * /sitemap.xml keep theirs as-is. A #hash or ?query stays after the slash.
+ */
 export function absoluteUrl(path = "/") {
-  return `${site.url}${path.startsWith("/") ? path : `/${path}`}`;
+  const p = path.startsWith("/") ? path : `/${path}`;
+  const cut = p.search(/[?#]/);
+  const [pathname, rest] = cut === -1 ? [p, ""] : [p.slice(0, cut), p.slice(cut)];
+  const isFile = /\.[a-z0-9]+$/i.test(pathname);
+  const slashed = pathname.endsWith("/") || isFile ? pathname : `${pathname}/`;
+  return `${site.url}${slashed}${rest}`;
 }
 
 /** Sized Unsplash URL for places that can't use next/image (Open Graph, JSON-LD). */

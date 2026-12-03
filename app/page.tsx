@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { DishStage } from "@/components/sections/dish-stage";
 import { DishMarquee } from "@/components/sections/dish-marquee";
 import { Hero } from "@/components/sections/hero";
@@ -8,6 +9,9 @@ import { TrendingPanel } from "@/components/sections/trending-panel";
 import { db } from "@/db/db";
 import { listCuisines } from "@/db/queries/cuisines";
 import { listQuickRecipes, listTrendingRecipes, searchRecipes } from "@/db/queries/recipes";
+
+// Title and description come from app/layout.tsx; the home page only adds its own canonical URL.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const [trending, cuisines, quick, all] = await Promise.all([
