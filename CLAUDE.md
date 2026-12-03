@@ -11,8 +11,8 @@ Favorites and ratings are kept in the visitor's browser (localStorage) — the s
 server, opened with VS Code Live Server.
 
 ## Skills — check before every task
-Before starting any task, list the installed skills (`~/.claude/skills`, `../../.claude/skills`
-relative to this repo's parent `Programming/`, and plugin skills) and read the SKILL.md of any skill
+Before starting any task, list the installed skills (this project's `.claude/skills`, `~/.claude/skills`,
+`../../.claude/skills` relative to this repo's parent `Programming/`, and plugin skills) and read the SKILL.md of any skill
 that matches the task. If a skill conflicts with the brief, ask the user before choosing.
 
 Skills used on this project:
@@ -26,9 +26,21 @@ Skills used on this project:
 | `web-design-guidelines`, `design:accessibility-review` | UI + WCAG 2.1 AA audits |
 | `mobile-native` | 375px layout, `dvh`, tap highlight, hover gating on touch |
 | `senior-backend` (references) | Schema/index design, backend security practices |
-| `senior-security`, `claude-security` | Final security review |
+| `security-review` (project ECC copy) | Final security review: Firebase auth, `firestore.rules`, CSP |
 | `engineering:testing-strategy`, `playwright-cli` | Vitest unit tests, Playwright E2E |
 | `engineering:code-review` | Self-review before calling work done |
+
+Project-local ECC skills (`.claude/skills/`, added via `ecc-skill-finder`; add more with its `search`/`add`):
+| Skill | What it is for here |
+|---|---|
+| `nextjs-turbopack` | Next.js 16 conventions (still check `node_modules/next/dist/docs/` first, per AGENTS.md) |
+| `react-patterns`, `typescript-patterns` | React 19 hooks/components, strict TypeScript |
+| `database-migrations` | Drizzle + libSQL schema changes (examples are Postgres; adapt to SQLite) |
+| `react-testing`, `e2e-testing` | Vitest + React Testing Library units, Playwright E2E |
+| `seo` | Metadata, sitemap, Open Graph, Recipe JSON-LD (`lib/json-ld.ts`) for sizzleatlas.com |
+
+ECC motion/a11y skills are deliberately not installed: motion follows Slush's exact values and `transitions-dev`;
+a11y is covered by `design:accessibility-review` and `web-design-guidelines`.
 
 Decisions made with the user where skills conflicted with the brief:
 - Body font: ~~skill wins → Instrument Sans instead of Inter (Fraunces for display)~~ — superseded 2026-10-19 by the
@@ -51,7 +63,8 @@ Decisions made with the user where skills conflicted with the brief:
   Slush's candy colours are remapped into the palette (names kept); Slush's timings are unchanged.
 
 Note on the senior-* skills (senior-security, senior-backend, senior-frontend): their scripts and reference
-docs are unfilled templates. The final security review used the built-in `security-review` skill instead.
+docs are unfilled templates, so `senior-security` is not used; `claude-security` is not installed. The final
+security review uses `security-review`.
 
 ## Technical decisions (keep these unless there's a reason to revisit)
 - **Page transitions are a hand-run view transition, not React `<ViewTransition>`.** `components/motion/page-swing.tsx`
