@@ -12,9 +12,17 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateRawSync } from "node:zlib";
-import { CSP_HEADER } from "../lib/csp.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// lib/csp.ts reads optional keys (reCAPTCHA, Cloudflare analytics) from the environment. `next build` loads .env.local
+// by itself, but this plain Node script doesn't — load it first (existing variables win), or the header policy would
+// block services the pages were built to use.
+try {
+  process.loadEnvFile(join(root, ".env.local"));
+} catch {
+  // No .env.local: the optional services are simply off.
+}
+const { CSP_HEADER } = await import("../lib/csp.ts");
 const dist = join(root, "dist");
 const zipPath = join(root, "world-plate-aws.zip");
 

@@ -8,15 +8,21 @@
 // Only the header can forbid framing (frame-ancestors); a <meta> policy ignores it.
 // App Check's reCAPTCHA (only when a site key is configured, lib/account/firebase-backend.ts) needs Google's
 // reCAPTCHA script, frame and token endpoint.
+import { ANALYTICS_TOKEN } from "./analytics.ts";
+
 const appCheck = Boolean(process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY);
 const recaptchaScript = appCheck ? ["https://www.google.com/recaptcha/", "https://www.gstatic.com/recaptcha/"] : [];
 const recaptchaConnect = appCheck ? ["https://content-firebaseappcheck.googleapis.com", "https://www.google.com/recaptcha/"] : [];
 const recaptchaFrame = appCheck ? ["https://www.google.com/recaptcha/", "https://recaptcha.google.com/recaptcha/"] : [];
+// Cloudflare Web Analytics (only when a token is configured, lib/analytics.ts): its beacon script and where it reports.
+const analytics = Boolean(ANALYTICS_TOKEN);
+const analyticsScript = analytics ? ["https://static.cloudflareinsights.com"] : [];
+const analyticsConnect = analytics ? ["https://cloudflareinsights.com"] : [];
 
 const policy = (extraConnect: string[]) =>
   [
     "default-src 'self'",
-    ["script-src 'self' 'unsafe-inline' https://apis.google.com", ...recaptchaScript].join(" "),
+    ["script-src 'self' 'unsafe-inline' https://apis.google.com", ...recaptchaScript, ...analyticsScript].join(" "),
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' data: blob: https://images.unsplash.com https://lh3.googleusercontent.com",
     "font-src 'self' data: https://fonts.gstatic.com",
@@ -28,6 +34,7 @@ const policy = (extraConnect: string[]) =>
       "https://www.googleapis.com",
       "https://*.firebaseapp.com",
       ...recaptchaConnect,
+      ...analyticsConnect,
       ...extraConnect,
     ].join(" "),
     ["frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com", ...recaptchaFrame].join(" "),

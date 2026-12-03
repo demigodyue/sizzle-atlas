@@ -18,6 +18,7 @@ import { TitleSync } from "@/components/title-sync";
 import { db } from "@/db/db";
 import { listCuisines } from "@/db/queries/cuisines";
 import { getRecipeBySlug, searchRecipes } from "@/db/queries/recipes";
+import { ANALYTICS_TOKEN, analyticsBeacon } from "@/lib/analytics";
 import { CSP } from "@/lib/csp";
 import { placeWords } from "@/lib/places";
 import { fold } from "@/lib/recipe-filter";
@@ -128,6 +129,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: INTRO_SKIP }} />
         <script dangerouslySetInnerHTML={{ __html: LANG_INIT }} />
         <script dangerouslySetInnerHTML={{ __html: ART_LATER }} />
+        {/* Cloudflare Web Analytics (lib/analytics.ts): cookieless, deferred, production builds with a token only. */}
+        {process.env.NODE_ENV === "production" && ANALYTICS_TOKEN && (
+          <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={analyticsBeacon()} />
+        )}
       </head>
       <body className="relative isolate flex min-h-dvh flex-col">
         <PageArt />

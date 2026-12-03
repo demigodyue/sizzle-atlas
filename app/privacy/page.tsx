@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { T } from "@/components/i18n";
 import { SlantText } from "@/components/motion/slant-text";
+import { ANALYTICS_TOKEN } from "@/lib/analytics";
 import { jaTitle } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -28,10 +29,17 @@ export default function PrivacyPage() {
       <header className="hero-content mb-6 flex flex-col items-center border-b pb-12 text-center">
         <SlantText as="h1" mode="load" text="Privacy" ja="プライバシー" className="block text-[clamp(2.75rem,8vw,5rem)] leading-[0.95]" />
         <p className="load-stagger text-muted-foreground mt-6 max-w-md" style={{ "--i": 0 } as CSSProperties}>
-          <T
-            en="No ads, no tracking, no analytics. Here is everything the site keeps, and how to remove it."
-            ja="広告・追跡・アクセス解析はありません。このサイトが保存するものと、その消し方をすべて書きました。"
-          />
+          {ANALYTICS_TOKEN ? (
+            <T
+              en="No ads, no tracking cookies, only anonymous visit counts. Here is everything the site keeps, and how to remove it."
+              ja="広告も追跡用クッキーもなく、匿名のアクセス数を数えるだけです。このサイトが保存するものと、その消し方をすべて書きました。"
+            />
+          ) : (
+            <T
+              en="No ads, no tracking, no analytics. Here is everything the site keeps, and how to remove it."
+              ja="広告・追跡・アクセス解析はありません。このサイトが保存するものと、その消し方をすべて書きました。"
+            />
+          )}
         </p>
       </header>
 
@@ -117,6 +125,14 @@ export default function PrivacyPage() {
                 <T
                   en="To keep bots from creating accounts, Google reCAPTCHA checks requests from the account page (Firebase App Check)."
                   ja="ボットによるアカウント作成を防ぐため、アカウントページでは Google reCAPTCHA がリクエストを確認します（Firebase App Check）。"
+                />
+              </li>
+            )}
+            {ANALYTICS_TOKEN && (
+              <li>
+                <T
+                  en="Cloudflare Web Analytics counts visits: which pages are viewed, the referring site, your country and type of device, and how fast pages load. It sets no cookies, keeps nothing on your device and doesn't follow you to other sites."
+                  ja="Cloudflare Web Analytics でアクセス数を数えています（見られたページ、どのサイトから来たか、国と端末の種類、ページの表示速度）。クッキーは使わず、端末に何も保存せず、他のサイトでのあなたの行動を追跡することもありません。"
                 />
               </li>
             )}
