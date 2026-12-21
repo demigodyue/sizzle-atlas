@@ -142,7 +142,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[slug]"
           <SectionArt offset={1800} />
           <div className="container-page grid gap-6 py-20 md:grid-cols-[1fr_2fr] md:gap-16 md:py-28">
             <ScrubWords id="story-title" text="The story of this dish" ja="この料理の|物語" className="text-[clamp(2.5rem,6vw,3.25rem)] leading-none" />
-            <p className="font-display max-w-[60ch] text-[1.375rem] leading-[1.5] text-pretty sm:text-[1.625rem]">
+            <p className="font-display max-w-[60ch] text-[1.375rem] leading-[1.5] text-pretty max-sm:font-sans max-sm:text-[1.125rem] max-sm:leading-relaxed max-sm:font-medium max-sm:normal-case sm:text-[1.625rem]">
               <T en={recipe.story} ja={recipe.ja.story} />
             </p>
           </div>
@@ -157,7 +157,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[slug]"
             label={{ en: recipe.cuisineName, ja: recipe.ja.cuisineName }}
             title={{ en: "You might also cook", ja: "こちらも|おすすめ" }}
           />
-          <CardReveal className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+          <CardReveal className="grid grid-cols-2 gap-3 sm:gap-7 lg:grid-cols-3">
             {related.map((r) => (
               <li key={r.slug}>
                 <RecipeCard recipe={r} />

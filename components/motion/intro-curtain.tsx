@@ -282,7 +282,7 @@ export function IntroCurtain() {
     const onTouchMove = (e: TouchEvent) => {
       e.preventDefault();
       const y = e.touches[0]?.clientY ?? lastY;
-      nudge((lastY - y) / (window.innerHeight * 1.3));
+      nudge((lastY - y) / (window.innerHeight * 0.9));
       lastY = y;
     };
     const STEPS: Record<string, number> = {
@@ -359,11 +359,18 @@ export function IntroCurtain() {
         </span>
       </div>
       <div className="wp-intro__cue">
-        <span className="wp-intro__mouse">
+        {/* A mouse and "scroll" for mice and trackpads; a rising finger-swipe and "swipe up or tap" on touch screens. */}
+        <span className="wp-intro__mouse wp-intro__for-mouse">
           <span />
         </span>
-        <span className="label-caps">
+        <span className="wp-intro__swipe wp-intro__for-touch">
+          <span />
+        </span>
+        <span className="label-caps wp-intro__for-mouse">
           <T en="Scroll to start cooking" ja="スクロールして料理をはじめよう" />
+        </span>
+        <span className="label-caps wp-intro__for-touch">
+          <T en="Swipe up or tap to start cooking" ja="上にスワイプかタップではじめよう" />
         </span>
       </div>
     </div>

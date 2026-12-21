@@ -59,7 +59,7 @@ export function FavoritesGrid({ allRecipes }: { allRecipes: RecipeCardData[] }) 
           <T en="All cleared. Your saved recipes will show up here." ja="すべて外しました。保存したレシピはここに表示されます。" />
         </p>
       )}
-      <ul className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-3 sm:gap-7 lg:grid-cols-3">
         <AnimatePresence mode="popLayout" initial={false}>
           {recipes.map((r) => (
             <m.li
@@ -76,7 +76,7 @@ export function FavoritesGrid({ allRecipes }: { allRecipes: RecipeCardData[] }) 
                 type="button"
                 onClick={() => remove(r)}
                 aria-label={t(`Remove ${r.title} from favorites`, `${r.ja.title}をお気に入りから外す`)}
-                className="bg-background hover-fine:bg-foreground hover-fine:text-background absolute top-4 right-4 z-10 grid size-10 place-items-center rounded-full border transition-colors duration-200"
+                className="bg-background hover-fine:bg-foreground hover-fine:text-background absolute top-2 right-2 z-10 sm:top-4 sm:right-4 grid size-10 place-items-center rounded-full border transition-colors duration-200"
               >
                 <X className="size-4" strokeWidth={2} aria-hidden />
               </button>

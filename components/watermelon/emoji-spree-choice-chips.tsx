@@ -56,7 +56,10 @@ export const EmojiSpreeChips: React.FC<Props> = ({ items, selected, onToggle, la
   };
 
   return (
-    <div ref={containerRef} role="group" aria-label={label} className={cn('relative flex flex-wrap gap-2', className)}>
+    <div ref={containerRef} role="group" aria-label={label} className={cn('relative', className)}>
+      {/* Phones: one row that scrolls sideways (edge to edge) instead of six rows of chips. The burst layer
+          sits outside the scroller so the emoji can still rise above the row. */}
+      <div className="no-scrollbar flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-0.5 sm:flex-wrap">
       {items.map((item) => {
         const isSelected = selected.includes(item.id);
         return (
@@ -71,7 +74,7 @@ export const EmojiSpreeChips: React.FC<Props> = ({ items, selected, onToggle, la
               onToggle(item.id);
             }}
             className={cn(
-              'flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.95rem] font-medium whitespace-nowrap transition-colors duration-200',
+              'flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[0.95rem] font-medium whitespace-nowrap transition-colors duration-200',
               isSelected
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border bg-card hover-fine:bg-muted text-foreground',
@@ -95,6 +98,7 @@ export const EmojiSpreeChips: React.FC<Props> = ({ items, selected, onToggle, la
           </m.button>
         );
       })}
+      </div>
 
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-visible">
         <AnimatePresence>

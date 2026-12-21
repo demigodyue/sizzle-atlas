@@ -187,10 +187,10 @@ export function DishStage({ href }: { href: string }) {
           </p>
           <ScrubWords id="stage-title" text="Spice it up" ja="スパイスで|もっと|おいしく" className="text-display mt-3 max-w-[12ch]" />
         </div>
-        <div className="container-page flex h-[130svh] items-center">
+        <div className="container-page flex h-[85svh] items-center md:h-[130svh]">
           <ScrubWords text="Every turn, more flavour" ja="ひとふりごとに、|香りが|広がる" className="text-display max-w-[10ch]" />
         </div>
-        <div className="container-page flex h-[130svh] flex-col items-center justify-center gap-8 text-center">
+        <div className="container-page flex h-[85svh] flex-col items-center justify-center gap-8 text-center md:h-[130svh]">
           <ScrubWords text="Open the jar tonight" ja="今夜、|瓶を|開けよう" className="text-display max-w-[12ch]" />
           <Link href={href} data-accent="yellow" className={flipClass()}>
             <FlipFace>

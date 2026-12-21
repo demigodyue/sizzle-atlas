@@ -62,7 +62,7 @@ export function AboutPanel({ recipes, cuisineCount }: { recipes: RecipeCard[]; c
               { n: averageHours, label: "Avg. hours", ja: "平均所要時間（h）", decimals: 1 },
             ].map((s) => (
               <div key={s.label} className="flex flex-col">
-                <dt className="label-caps text-muted-foreground order-last mt-1 text-[0.6875rem]">
+                <dt className="label-caps text-muted-foreground order-last mt-1 text-[0.75rem]">
                   <T en={s.label} ja={s.ja} />
                 </dt>
                 <dd className="font-display text-headline text-[clamp(2.75rem,5vw,4.5rem)] leading-none">
@@ -91,11 +91,11 @@ export function AboutPanel({ recipes, cuisineCount }: { recipes: RecipeCard[]; c
                       className="about-shot group"
                     >
                       <LImage src={r.image} alt={i >= col.length ? "" : r.imageAlt} altJa={r.ja.imageAlt} fill sizes="(min-width: 1024px) 15vw, 30vw" className="object-cover" />
-                      <span className="bg-card text-card-foreground absolute inset-x-2 bottom-2 rounded-full px-3 py-1">
-                        <span className="font-display block truncate text-xs uppercase">
+                      <span className="bg-card text-card-foreground absolute inset-x-0 bottom-0 px-1.5 py-1.5 sm:inset-x-2 sm:bottom-2 sm:rounded-full sm:px-3 sm:py-1">
+                        <span className="font-display line-clamp-2 block text-[0.625rem] leading-tight tracking-[-0.01em] uppercase hyphens-auto sm:line-clamp-1 sm:text-xs sm:tracking-normal">
                           <T en={r.title} ja={r.ja.title} />
                         </span>
-                        <span className="label-caps block truncate text-[0.625rem]">
+                        <span className="label-caps block truncate text-[0.6875rem]">
                           <T en={r.cuisineName} ja={r.ja.cuisineName} />
                         </span>
                       </span>

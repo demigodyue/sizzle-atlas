@@ -189,7 +189,7 @@ export function RecipeBrowser({
           </div>
         ) : (
           // Until Motion's features load, exits can't run and filtered-out cards would linger: swap the list in place.
-          <ul key={motionReady ? urlVersion : `${urlVersion}:${toQuery(filters)}`} className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+          <ul key={motionReady ? urlVersion : `${urlVersion}:${toQuery(filters)}`} className="grid grid-cols-2 gap-3 sm:gap-7 lg:grid-cols-3">
             <AnimatePresence mode="popLayout" initial={false}>
               {recipes.map((r, i) => (
                 <m.li

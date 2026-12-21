@@ -207,14 +207,14 @@ export function RecipeKitchen({
           )}
 
           {/* The pot rides along at the top of the card while the list scrolls under it. */}
-          <div className="bg-card sticky top-20 z-10 -mx-2 mt-5 flex items-center gap-4 px-2 py-2 lg:static">
+          <div className="bg-card sticky top-[4.5rem] z-10 -mx-2 mt-5 flex items-center gap-4 border-b px-2 py-2 lg:static lg:border-b-0">
             <MisePot fill={fill} potRef={pot} />
             <div className="min-w-0">
               <p className="font-display text-headline text-3xl leading-none tabular-nums">
                 {checked.size}
                 <span className="text-muted-foreground text-xl"> / {ingredients.length}</span>
               </p>
-              <p className="text-muted-foreground mt-1 text-sm" aria-live="polite">
+              <p className="text-muted-foreground mt-1 text-sm max-sm:sr-only" aria-live="polite">
                 {fill >= 1 ? (
                   <T en="Everything's in the pot. Time to cook!" ja="材料がそろいました。さあ、作りましょう！" />
                 ) : (

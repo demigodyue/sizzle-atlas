@@ -36,7 +36,8 @@ function isActive(pathname: string, href: string) {
  *   elastic); scrolling up — or hovering the plus — brings them back, last pill first. Leaving the
  *   right-hand group while scrolled down hides them again.
  * - ≤991px: the pills wait off-screen to the right; the plus slides them in under the bar (last pill
- *   first) and turns into a minus. No backdrop, as on Slush.
+ *   first) and turns into a minus. A scrim dims the page behind them (a tap on it closes the menu), and once
+ *   the page scrolls a frosted strip sits behind the bar so content doesn't run into the circles.
  * - Scroll direction is only read after 10px of movement (initDetectScrollingDirection).
  */
 export function SiteHeader({ searchItems, searchPlaces }: { searchItems: SearchItem[]; searchPlaces: SearchPlace[] }) {
@@ -91,11 +92,14 @@ export function SiteHeader({ searchItems, searchPlaces }: { searchItems: SearchI
   };
 
   return (
+    <>
+    {mobile && open && <div aria-hidden className="nav-scrim" onClick={() => setOpen(false)} />}
     <header
       style={{ viewTransitionName: "site-header" }}
       className="nav-bar"
       data-home={pathname === "/" || undefined}
       data-scrolled={scrolled || undefined}
+      data-menu={(mobile && open) || undefined}
     >
       <nav aria-label={t("Main", "メイン")} className="nav-intro relative flex w-full items-start justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link
@@ -167,5 +171,6 @@ export function SiteHeader({ searchItems, searchPlaces }: { searchItems: SearchI
         </div>
       </nav>
     </header>
+    </>
   );
 }

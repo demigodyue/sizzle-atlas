@@ -51,7 +51,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
       className={cn("bg-card", className)}
     >
       {OPTIONS.map(({ value, label, ja, Icon }) => (
-        <ToggleGroupItem key={value} value={value} aria-label={t(label, ja)} title={t(label, ja)}>
+        <ToggleGroupItem key={value} value={value} aria-label={t(label, ja)} title={t(label, ja)} className="max-sm:size-10">
           <Icon strokeWidth={1.75} />
         </ToggleGroupItem>
       ))}

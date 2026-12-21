@@ -103,8 +103,8 @@ export function QuickPanel({ recipes }: { recipes: RecipeCard[] }) {
                   sizes={i === 0 ? "100vw" : "(min-width: 1024px) 24vw, 46vw"}
                   className="object-cover"
                 />
-                <span className="quick-zoom__pill bg-card text-card-foreground absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-full px-3.5 py-1.5">
-                  <span className="font-display truncate text-sm uppercase">
+                <span className="quick-zoom__pill bg-card text-card-foreground absolute inset-x-2 bottom-2 flex flex-col items-start gap-0.5 rounded-xl px-3 py-1.5 sm:inset-x-3 sm:bottom-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:rounded-full sm:px-3.5">
+                  <span className="font-display line-clamp-2 text-sm leading-tight uppercase sm:line-clamp-1">
                     <T en={r.title} ja={r.ja.title} />
                   </span>
                   <span className="label-caps shrink-0 text-[0.6875rem]">

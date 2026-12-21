@@ -36,24 +36,25 @@ export function Footer1({ logo, description, aside, linkGroups, copyright, signo
   return (
     <footer className="bg-chalk relative isolate w-full overflow-hidden border-t">
       <SectionArt offset={3000} />
-      <div className="container-page pt-16 pb-8 sm:pt-20">
-        <div className="flex flex-col justify-between gap-12 xl:flex-row xl:gap-24">
-          <div className="shrink-0 space-y-6 xl:w-[400px]">
+      <div className="container-page pt-12 pb-8 sm:pt-20">
+        <div className="flex flex-col justify-between gap-10 sm:gap-12 xl:flex-row xl:gap-24">
+          <div className="shrink-0 space-y-5 sm:space-y-6 xl:w-[400px]">
             {logo}
             <p className="text-muted-foreground max-w-sm text-[0.9375rem] leading-relaxed">{description}</p>
             {aside}
           </div>
 
-          <CardReveal as="div" className="grid flex-1 grid-cols-2 gap-8 sm:grid-cols-3 xl:gap-8">
+          <CardReveal as="div" className="grid flex-1 grid-cols-3 gap-x-3 gap-y-8 sm:gap-8">
             {linkGroups.map((group, gi) => (
-              <div key={gi} className="space-y-5">
+              <div key={gi} className="space-y-2 sm:space-y-5">
                 <h2 className="label-caps text-muted-foreground">{group.title}</h2>
-                <ul className="space-y-3">
+                <ul className="sm:space-y-3">
                   {group.links.map((link) => (
                     <li key={link.href}>
+                      {/* Phones: a 40px row per link so each is easy to tap. */}
                       <Link
                         href={link.href}
-                        className="link text-sm"
+                        className="link max-sm:inline-flex max-sm:min-h-10 max-sm:items-center max-sm:after:bottom-2.5 text-sm"
                       >
                         {link.label}
                       </Link>
@@ -65,7 +66,7 @@ export function Footer1({ logo, description, aside, linkGroups, copyright, signo
           </CardReveal>
         </div>
 
-        <div className="rule-draw mt-14 flex flex-col gap-8 pt-10 sm:flex-row sm:items-end sm:justify-between">
+        <div className="rule-draw mt-10 flex flex-col gap-6 pt-8 sm:mt-14 sm:gap-8 sm:pt-10 sm:flex-row sm:items-end sm:justify-between">
           <p className="foot-signoff font-display text-headline max-w-[16ch] text-[clamp(2rem,4.6vw,3.75rem)] leading-[0.95]">
             {signoff}
           </p>

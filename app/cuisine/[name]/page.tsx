@@ -86,7 +86,7 @@ export default async function CuisinePage({ params }: PageProps<"/cuisine/[name]
             <T en={`From ${cuisine.country}`} ja={`${cuisine.ja.country}から`} />
           </span>
         </p>
-        <CardReveal className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+        <CardReveal className="grid grid-cols-2 gap-3 sm:gap-7 lg:grid-cols-3">
           {recipes.map((r) => (
             <li key={r.slug}>
               <RecipeCard recipe={r} headingLevel={2} />

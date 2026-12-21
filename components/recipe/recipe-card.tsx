@@ -32,22 +32,22 @@ export function RecipeCard({ recipe, sizes, className, eager, headingLevel = 3 }
             altJa={recipe.ja.imageAlt}
             fill
             loading={eager ? "eager" : undefined}
-            sizes={sizes ?? "(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"}
+            sizes={sizes ?? "(min-width: 1024px) 30vw, 48vw"}
             className="scroll-zoom object-cover"
           />
         </div>
-        <div className="flex flex-1 flex-col gap-2 p-6">
-          <p className="label-caps text-muted-foreground flex items-center justify-between gap-3">
+        <div className="flex flex-1 flex-col gap-1.5 p-3 sm:gap-2 sm:p-6">
+          <p className="label-caps text-muted-foreground flex items-center justify-between gap-3 max-sm:text-[0.75rem]">
             <span>
               <T en={recipe.cuisineName} ja={recipe.ja.cuisineName} />
             </span>
             {recipe.vegetarian && (
-              <span>
+              <span className="max-sm:hidden">
                 <T en="Vegetarian" ja="ベジタリアン" />
               </span>
             )}
           </p>
-          <Heading className="text-[1.625rem] leading-[1.1] font-normal">
+          <Heading className="text-[1.1875rem] leading-[1.1] font-normal sm:text-[1.625rem]">
             <Link
               href={`/recipes/${recipe.slug}`}
               className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
@@ -57,10 +57,10 @@ export function RecipeCard({ recipe, sizes, className, eager, headingLevel = 3 }
               </span>
             </Link>
           </Heading>
-          <p className="text-muted-foreground line-clamp-2 text-[0.9375rem] leading-relaxed">
+          <p className="text-muted-foreground line-clamp-2 text-[0.9375rem] leading-relaxed max-sm:hidden">
             <T en={recipe.description} ja={recipe.ja.description} />
           </p>
-          <p className="mt-auto flex items-center gap-4 border-t pt-3 text-xs font-medium uppercase">
+          <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-2 text-xs font-medium uppercase sm:gap-x-4 sm:pt-3">
             <span>
               <span className="sr-only">
                 <T en="Total time:" ja="合計時間：" />

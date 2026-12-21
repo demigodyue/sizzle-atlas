@@ -14,7 +14,7 @@ const cuisineLink = (c: (typeof cuisinesSeed)[number]) => ({
 export function SiteFooter() {
   return (
     <Footer1
-      logo={<Logo />}
+      logo={<Logo className="w-[120px] sm:w-[180px]" />}
       description={
         <T
           en="Famous dishes from around the world, written up properly — real ingredients, honest timings and the story behind each plate."
