@@ -1,7 +1,7 @@
 name: Release
 # release branch: images tagged "next", to try out.
 # main branch: images tagged "latest" and with the version, and a GitHub release with the zip for AWS Amplify.
-# Going live stays a step by hand: upload that zip in Amplify.
+# Then live.yml waits for somebody to press Approve before it puts the version on the live site.
 on:
   push:
     branches: [release, main]
@@ -125,7 +125,7 @@ jobs:
     needs: [version, publish, zip]
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: { contents: write }
+    permissions: { contents: write, actions: write }
     steps:
       - uses: actions/download-artifact@v7
         with: { name: amplify-zip }
@@ -134,5 +134,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          printf '%s\n' "To put this version live: download **sizzle-atlas-aws.zip**, then AWS Amplify (Tokyo), your app, **Deploy updates**, and drop the zip in." > notes.md
+          printf '%s\n' "To put this version live: open **Actions**, **Go live**, and approve it. By hand: download **sizzle-atlas-aws.zip**, then AWS Amplify (Tokyo), your app, **Deploy updates**, and drop the zip in." > notes.md
           gh release create "v$VERSION" sizzle-atlas-aws.zip --target "$GITHUB_SHA" --title "Sizzle Atlas $VERSION" --notes-file notes.md --generate-notes
+      # Its own workflow, so a version that waits for approval doesn't hold up the next release.
+      - name: Ask for approval to go live
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", VERSION: "${{ needs.version.outputs.version }}" }
+        run: gh workflow run live.yml --ref main -f version="$VERSION"
