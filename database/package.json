@@ -1,0 +1,25 @@
+{
+  "name": "@sizzle-atlas/database",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "generate": "node --env-file-if-exists=../frontend/.env.local ../node_modules/drizzle-kit/bin.cjs generate",
+    "migrate": "node --env-file-if-exists=../frontend/.env.local ../node_modules/drizzle-kit/bin.cjs migrate",
+    "seed": "tsx --env-file-if-exists=../frontend/.env.local seed.ts",
+    "setup": "npm run migrate && npm run seed",
+    "studio": "node --env-file-if-exists=../frontend/.env.local ../node_modules/drizzle-kit/bin.cjs studio",
+    "typecheck": "tsc --noEmit",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}
