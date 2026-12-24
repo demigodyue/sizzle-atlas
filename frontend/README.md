@@ -58,7 +58,7 @@ This builds the site for the root of its own domain (the `site/` copy is built f
 3. **Hosting → Rewrites and redirects → Manage redirects → Add rewrite:** source `/<*>`, target `/404.html`, type **404 (Rewrite)**, so unknown addresses show the site's own "not found" page.
 4. In Firebase → Authentication → Settings → **Authorized domains**, add the Amplify address (without `https://`), so Google sign-in works there.
 
-**Each update:** upload the zip from the newest [GitHub release](https://github.com/demigodyue/sizzle-atlas/releases) under **Deploy updates** (see [CONTRIBUTING.md](../CONTRIBUTING.md)). To use your own domain later: Amplify → **Hosting → Custom domains**, then add that domain to Firebase's authorized domains too and rebuild with it.
+**Each update:** approve the release on GitHub, and it uploads itself (see [CONTRIBUTING.md](../CONTRIBUTING.md)). To use your own domain later: Amplify → **Hosting → Custom domains**, then add that domain to Firebase's authorized domains too and rebuild with it.
 
 ## Security
 
