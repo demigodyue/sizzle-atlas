@@ -1,0 +1,40 @@
+# Sizzle Atlas on your own computer. Start it with: docker compose up
+name: sizzle-atlas
+services:
+  frontend:
+    image: ${SIZZLE_IMAGES:-ghcr.io/demigodyue}/sizzle-atlas-frontend:${SIZZLE_TAG:-latest}
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    environment:
+      REQUESTS_PER_SECOND: ${REQUESTS_PER_SECOND:-100}
+    ports: ["127.0.0.1:${PORT:-8080}:8080"]
+    networks: [closed]
+    depends_on: { backend: { condition: service_healthy } }
+    read_only: true
+    tmpfs: [/tmp, "/etc/nginx/conf.d:uid=101,gid=101"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 100
+    restart: unless-stopped
+
+  # A pretend Firebase for sign-in and saved recipes. It forgets everything when it stops.
+  backend:
+    image: ${SIZZLE_IMAGES:-ghcr.io/demigodyue}/sizzle-atlas-backend:${SIZZLE_TAG:-latest}
+    build: { context: ., dockerfile: backend/Dockerfile }
+    # The browser talks to it directly, so these two ports are open too, on this computer only.
+    # They are fixed: the website has them built in (frontend/lib/emulators.ts).
+    ports: ["127.0.0.1:9099:9099", "127.0.0.1:8085:8085"]
+    networks: [closed]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=256m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1500m
+    pids_limit: 400
+    init: true
+    restart: unless-stopped
+
+networks:
+  # Your browser can reach the containers, but the containers can't reach the internet.
+  closed:
+    driver_opts: { com.docker.network.bridge.enable_ip_masquerade: "false" }
