@@ -18,9 +18,10 @@ HOST=token.actions.githubusercontent.com
 account=$(aws sts get-caller-identity --query Account --output text)
 
 app="" branch=""
+# The address without www has no prefix: AWS leaves it out, or gives an empty one.
 for id in $(aws amplify list-apps --region "$REGION" --query 'apps[].appId' --output text); do
   branch=$(aws amplify get-domain-association --region "$REGION" --app-id "$id" --domain-name "$DOMAIN" \
-    --query "domainAssociation.subDomains[?subDomainSetting.prefix==''].subDomainSetting.branchName | [0]" --output text 2>/dev/null) || continue
+    --query "domainAssociation.subDomains[?!(subDomainSetting.prefix)].subDomainSetting.branchName | [0]" --output text 2>/dev/null) || continue
   if [ -n "$branch" ] && [ "$branch" != None ]; then app=$id; break; fi
 done
 [ -n "$app" ] || { echo "No Amplify app in $REGION serves $DOMAIN. Nothing was changed."; exit 1; }
