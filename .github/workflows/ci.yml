@@ -5,6 +5,8 @@ on:
     branches: [develop, test]
   pull_request:
     branches: [develop, test, release, main]
+    # "edited": changing where a pull request goes must check the branch order again.
+    types: [opened, synchronize, reopened, edited]
   workflow_call:
   workflow_dispatch:
 permissions:
