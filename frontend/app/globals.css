@@ -228,12 +228,17 @@
   font-weight: 500;
   line-height: 1.75;
 }
-:root[data-lang="ja"] :is(h1, .text-display, .cuisine-stack__title, .cta-stove__title, .quick-zoom__title, .slide-band__line) {
+:root[data-lang="ja"] :is(h1, .text-display, .section-title, .cuisine-stack__title, .cta-stove__title, .quick-zoom__title, .slide-band__line) {
   font-family: var(--font-display-face), var(--font-jp-display), var(--font-jp), sans-serif;
 }
-:root[data-lang="ja"] :is(h1, .text-display, .cuisine-stack__title, .cta-stove__title, .quick-zoom__title, .slide-band__line) [data-l="ja"] {
+:root[data-lang="ja"] :is(h1, .text-display, .section-title, .cuisine-stack__title, .cta-stove__title, .quick-zoom__title, .slide-band__line) [data-l="ja"] {
   font-size: 1em;
   font-weight: 400;
+}
+/* The home headline has a number in it: digits in the Japanese face too, or they come out thin beside it. */
+:root[data-lang="ja"] #hero-title {
+  font-family: var(--font-jp-display), var(--font-jp), sans-serif;
+  line-height: 1.15;
 }
 /* Cuisine names run up to six wide characters ("イタリア料理"): size them to fit the card. */
 :root[data-lang="ja"] .cuisine-card__name {
@@ -328,6 +333,21 @@
     .page-art,
     .section-art {
       --art-w: 100%;
+    }
+  }
+  /* Keeps the engravings away from the text of a two-part panel: words left / picture right, or words above on phones. */
+  .art-clear {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    -webkit-mask: linear-gradient(transparent 58%, black 72%);
+    mask: linear-gradient(transparent 58%, black 72%);
+  }
+  @media (width >= 64rem) {
+    .art-clear {
+      -webkit-mask: linear-gradient(90deg, transparent 46%, black 62%);
+      mask: linear-gradient(90deg, transparent 46%, black 62%);
     }
   }
   /* Archivo, expanded and extra bold, uppercase, slightly tight. */
@@ -1094,6 +1114,12 @@
   .nav-logo {
     transition-duration: 1s;
   }
+  /* No bar behind the buttons on large screens: a canvas-coloured ring keeps them visible over a panel of their own colour. */
+  @media (width >= 992px) {
+    .nav-circle:not(.nav-logo) {
+      box-shadow: 0 0 0 2px var(--background);
+    }
+  }
   .nav-circle:active {
     transform: scale(0.955);
   }
@@ -1113,7 +1139,10 @@
     }
   }
   /* The plus turns into a minus: rotate 90° and drop the horizontal bar. */
-  .nav-menu[data-open] {
+  .nav-menu__icon {
+    transition: transform 0.5s var(--ease-slush-bounce);
+  }
+  .nav-menu[data-open] .nav-menu__icon {
     transform: rotate(90deg);
   }
   .nav-menu[data-open] .nav-menu__h {
@@ -1688,25 +1717,9 @@
   }
 }
 
-/* ---------- Intro (kervangida.com's preloader, recorded 2026-10-19, plus a boiling pot) ----------
-   IntroCurtain (components/motion/intro-curtain.tsx), every full load of the home page. The picture is the
-   recorded one: the logo fills left to right over its outline in 2s (linear, from 0.1s). Under it an original pot
-   boils on a loop. Then nothing happens until the visitor scrolls: --q (0 → 1, the scroll, eased in JS) runs
-   - 0 → 0.25     the lid blows off and the steam puffs up (--lid)
-   - 0.05 → 0.35  the wordmark lifts away and fades (--rise; the recorded lift: -28vh, scale 0.9)
-   - 0.06 → 0.45  the pot travels to the centre and grows ×1 → ×4 (--t; the user signed off on this frame)
-   - 0.45 → 0.65  the lid flies up and off the screen (--lid2)
-   - 0.5 → 1      the page opens out of the pot's mouth (--g): a hole in the intro (a radial mask) first fills the
-                  mouth exactly, then widens exponentially (a wide oval rounding out) until the page covers the screen
-   data-intro pauses every page animation until q 0.5; data-intro-lock holds the page still. */
-@keyframes wp-intro-fill {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
+/* ---------- The home page's pot ----------
+   HeroPot (components/sections/hero-pot.tsx) sets --q from the scroll: 0 at the top of the page, 0.5 one screen down.
+   --lid lifts the lid, --lid2 sends it off. The pot boils on a loop until then. */
 @keyframes wp-intro-in {
   from {
     translate: 0 1rem;
@@ -1771,134 +1784,51 @@
     opacity: 0;
   }
 }
-@keyframes wp-intro-swipe {
-  0% {
-    translate: 0 0;
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  70%,
-  100% {
-    translate: 0 -16px;
-    opacity: 0;
-  }
-}
-@keyframes wp-intro-wheel {
-  0% {
-    translate: 0 0;
-    opacity: 1;
-  }
-  70%,
-  100% {
-    translate: 0 10px;
-    opacity: 0;
-  }
-}
-
 @layer components {
-  .wp-intro {
+  /* The home page's pot (HeroPot): the drawing, and over it the 3D one once it runs (data-three). --q follows the scroll. */
+  .hero-pot {
     --q: 0;
     --lid: clamp(0, var(--q) / 0.25, 1);
-    --rise: clamp(0, (var(--q) - 0.05) / 0.3, 1);
-    --t: clamp(0, (var(--q) - 0.06) / 0.39, 1);
-    --lid2: clamp(0, (var(--q) - 0.45) / 0.2, 1);
-    --g: clamp(0, (var(--q) - 0.5) / 0.5, 1);
-    /* The mouth hole. --U is one unit of the pot's 240-wide drawing once it has grown ×4; the mouth is 160 × 14
-       units, 65.2 units above the screen centre (the pot's zoom point sits on the centre). */
-    --U: calc(clamp(120px, 15vw, 200px) * 4 / 240);
-    --o1: clamp(0, var(--g) / 0.2, 1);
-    --o2: clamp(0, (var(--g) - 0.2) / 0.8, 1);
-    --rx: calc(var(--U) * 80 * var(--o1) * pow(13, var(--o2)));
-    --ry: calc(var(--U) * 7 * var(--o1) * pow(141, var(--o2)));
-    --on: clamp(0, var(--g) * 1000, 1);
-    -webkit-mask-image: radial-gradient(var(--rx) var(--ry) at 50% calc(50% - var(--U) * 65.2), rgb(0 0 0 / calc(1 - var(--on))) 99%, #000 100%);
-    mask-image: radial-gradient(var(--rx) var(--ry) at 50% calc(50% - var(--U) * 65.2), rgb(0 0 0 / calc(1 - var(--on))) 99%, #000 100%);
-    position: fixed;
-    inset: 0;
-    z-index: 80;
+    --lid2: clamp(0, (var(--q) - 0.25) / 0.2, 1);
+    position: relative;
     display: grid;
+    width: 100%;
+    height: 100%;
     place-items: center;
-    overflow: hidden;
-    color: var(--dot-foreground);
-    cursor: pointer;
-    touch-action: none;
+    container-type: size;
   }
-  /* With the 3D pot (data-three, set once it renders): the drawing hides and the page opens out of the middle of
-     the broth, where the camera ends up looking straight down — a circle growing from the centre (--hr). */
-  .wp-intro[data-three] {
-    --hr: calc(pow(clamp(0, (var(--q) - 0.72) / 0.28, 1), 2) * 150vmax);
-    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--hr) - 1px), #000 var(--hr));
-    mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--hr) - 1px), #000 var(--hr));
-  }
-  .wp-intro__three {
+  .hero-pot__three {
     position: absolute;
     inset: 0;
-    z-index: 1;
     width: 100%;
     height: 100%;
     opacity: 0;
-    pointer-events: none;
     transition: opacity 0.8s var(--ease-out);
+    pointer-events: none;
   }
-  .wp-intro[data-three] .wp-intro__three {
+  .hero-pot[data-three] .hero-pot__three {
     opacity: 1;
   }
-  .wp-intro[data-three] .wp-pot-zoom {
+  .hero-pot[data-three] .wp-pot {
     visibility: hidden;
   }
-  /* The engravings (SectionArt) sit on the slats, under the wordmark and pot, and leave with the panel. */
-  .wp-intro .section-art {
-    z-index: 0;
-    background-image: linear-gradient(color-mix(in srgb, currentColor 58%, transparent), color-mix(in srgb, currentColor 58%, transparent));
+  .hero-pot .wp-pot {
+    /* The hob hangs below the drawing's box, so size it by the height too and lift it. */
+    width: min(56cqw, 72cqh, 22rem);
+    margin-bottom: 8cqh;
   }
-  .wp-intro__slat {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(var(--s) * 20%);
-    width: 20.4%;
-    background: var(--dot);
-  }
-  /* The wordmark stays exactly centred; the pot hangs below it. */
-  .wp-intro__stack {
-    position: relative;
-    z-index: 2;
-  }
-  .wp-intro__mark {
-    position: relative;
-    display: inline-block;
-    translate: 0 calc(var(--rise) * -28vh);
-    scale: calc(1 - var(--rise) * 0.1);
-    opacity: calc(1 - var(--rise));
-    font: 800 clamp(2rem, 5.6vw, 4.5rem) / 0.95 var(--font-display);
-    font-variation-settings: "wdth" 112;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .wp-intro__outline {
-    color: transparent;
-    -webkit-text-stroke: 1.5px color-mix(in srgb, var(--dot-foreground) 55%, transparent);
-  }
-  .wp-intro__fill {
-    position: absolute;
-    inset: 0;
-    animation: wp-intro-fill 2s linear 0.1s both;
+  @media (prefers-reduced-motion: reduce) {
+    .hero-pot .wp-pot,
+    .hero-pot .wp-pot * {
+      animation: none;
+    }
+    .hero-pot .wp-pot__bubbles,
+    .hero-pot .wp-pot__steam {
+      display: none;
+    }
   }
 
-  /* The pot. Colours: the site palette plus cookware darks. */
-  /* The zoom: the wrapper travels to the screen centre and scales; the svg inside only does its entrance. */
-  .wp-pot-zoom {
-    position: absolute;
-    top: calc(100% + clamp(1rem, 4svh, 2.5rem));
-    left: calc(50% - clamp(60px, 7.5vw, 100px));
-    display: block;
-    width: clamp(120px, 15vw, 200px);
-    transform-origin: 50% 72%;
-    translate: calc(var(--pdx, 0px) * var(--t)) calc(var(--pdy, 0px) * var(--t));
-    scale: pow(4, var(--t));
-  }
+  /* Colours: the site palette plus cookware darks. */
   .wp-pot {
     display: block;
     width: 100%;
@@ -1951,90 +1881,6 @@
     stroke-linecap: round;
     stroke-width: 5;
     animation: wp-pot-steam 2.4s ease-out calc(var(--s, 0) * -0.8s) infinite;
-  }
-
-  .wp-intro__cue {
-    position: absolute;
-    bottom: clamp(1.5rem, 5svh, 3rem);
-    left: 50%;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.6rem;
-    width: max-content;
-    max-width: calc(100vw - 2rem);
-    text-align: center;
-    translate: -50% 0;
-    opacity: clamp(0, 1 - var(--q) * 5, 1);
-  }
-  .wp-intro__cue > .wp-intro__for-touch {
-    display: none;
-  }
-  @media (pointer: coarse) {
-    .wp-intro__cue > .wp-intro__for-mouse {
-      display: none;
-    }
-    .wp-intro__cue > .wp-intro__for-touch {
-      display: flex;
-    }
-  }
-  /* Touch cue: a fingertip dot that rises up a short track, like the swipe it asks for. */
-  .wp-intro__swipe {
-    justify-content: center;
-    align-items: flex-end;
-    width: 22px;
-    height: 34px;
-    padding-bottom: 4px;
-    border-radius: 12px;
-    background: color-mix(in oklab, currentColor 18%, transparent);
-  }
-  .wp-intro__swipe > span {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: currentColor;
-    animation: wp-intro-swipe 1.4s var(--ease-out) infinite;
-  }
-  .wp-intro__cue > * {
-    animation: wp-intro-in 0.6s var(--ease-out) 2.1s both;
-  }
-  .wp-intro__mouse {
-    display: flex;
-    justify-content: center;
-    width: 22px;
-    height: 34px;
-    padding-top: 6px;
-    border: 2px solid currentColor;
-    border-radius: 12px;
-  }
-  .wp-intro__mouse > span {
-    width: 4px;
-    height: 7px;
-    border-radius: 2px;
-    background: currentColor;
-    animation: wp-intro-wheel 1.4s ease-out infinite;
-  }
-}
-
-/* Only with JS and motion: hold the page while the intro is up and pause its animations, so the hero's entrance
-   plays as the slats lift. Off the home page, without JS or with reduced motion the panel is not shown at all. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  :root[data-intro-lock] {
-    overflow: hidden;
-  }
-  :root[data-intro] body :not(.wp-intro, .wp-intro *),
-  :root[data-intro] body :not(.wp-intro, .wp-intro *)::before,
-  :root[data-intro] body :not(.wp-intro, .wp-intro *)::after {
-    animation-play-state: paused !important;
-  }
-}
-:root:not([data-intro-lock]) .wp-intro {
-  display: none;
-}
-@media (scripting: none), (prefers-reduced-motion: reduce) {
-  .wp-intro {
-    display: none;
   }
 }
 
@@ -2251,8 +2097,13 @@
   .cuisine-stack__grid {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem;
+  }
+  @media (width < 22rem) {
+    .cuisine-stack__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   @media (width >= 64rem) {
     .cuisine-stack__grid {
@@ -2281,15 +2132,6 @@
       scale: 1.06;
     }
   }
-  .cuisine-card__num {
-    position: absolute;
-    top: 0.75rem;
-    left: 0.75rem;
-    padding: 0.35rem 0.7rem;
-    border-radius: 9999px;
-    background: var(--card);
-    color: var(--card-foreground);
-  }
   .cuisine-card__meta {
     position: absolute;
     inset: auto 0.75rem 0.75rem 0.75rem;
@@ -2300,11 +2142,6 @@
   }
   /* Three cards across a phone leave ~100px each: tighter insets so names like "Middle Eastern" fit. */
   @media (width < 40rem) {
-    .cuisine-card__num {
-      top: 0.375rem;
-      left: 0.375rem;
-      padding: 0.2rem 0.5rem;
-    }
     /* The name becomes a full-width bar along the card's foot so "Vietnamese" fits whole. */
     .cuisine-card__meta {
       inset: auto 0 0 0;
@@ -2359,8 +2196,7 @@
   .cta-stove__stage {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
-    padding-block: 6rem 4rem;
+    padding-block: clamp(4rem, 10vw, 7rem);
   }
   .cta-stove__body {
     display: grid;
@@ -2523,13 +2359,10 @@
     scale: calc(1.35 - 0.35 * var(--p, 1));
   }
 
-  .cuisine-stack {
-    height: 280svh;
-  }
+  /* One screen, not pinned: the cards deal out while the section scrolls into place. */
   .cuisine-stack__stage {
-    position: sticky;
-    top: 0;
     height: 100svh;
+    min-height: 40rem;
     padding-block: 4.75rem 1.25rem;
   }
   .cuisine-stack__grid {
@@ -2557,7 +2390,7 @@
       rotate(calc(var(--t, 0deg) * (1 - var(--o))));
   }
   @media (width < 40rem) {
-    .cuisine-stack__stage > div:nth-child(2) > p {
+    .cuisine-stack__stage > div:nth-child(1) > p {
       display: none;
     }
   }
@@ -2613,16 +2446,6 @@
     scale: calc(1 + var(--p, 1) * 0.6);
   }
 
-  .cta-stove {
-    height: 220svh;
-  }
-  .cta-stove__stage {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    overflow: clip;
-    padding-block: 4.75rem 1.5rem;
-  }
   .cta-stove__line > span {
     translate: 0 calc((1 - clamp(0, (var(--p, 1) - 0.3 - var(--l, 0) * 0.1) / 0.25, 1)) * 105%);
   }
@@ -3116,7 +2939,6 @@
   footer,
   .page-art,
   .section-art,
-  .wp-intro,
   .wp-panel,
   .scroll-progress,
   .wp-cursor,

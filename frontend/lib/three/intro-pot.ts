@@ -1,11 +1,9 @@
 /**
- * The home page intro in real time 3D: an enamelled cast-iron pot (forest-green enamel darkening toward the base,
- * a black iron rim, cream interior, steel knob) of golden broth simmering on a gas burner, steam escaping round the
- * rattling lid. The intro's scroll value q (0 → 1, --q on .wp-intro) drives it:
+ * The home page's pot in real time 3D (HeroPot): an enamelled cast-iron pot (forest-green enamel darkening toward
+ * the base, a black iron rim, cream interior, steel knob) of golden broth simmering on a gas burner, steam escaping
+ * round the rattling lid. q (0 → 1; the hero goes to 0.5 as it scrolls away) drives it:
  *   0    – 0.3   the lid lifts, tips and flies off up and to the right; the steam bursts out;
- *   0.12 – 0.86  the camera rises over the pot and looks straight down into the broth, coming in close;
- *   0.72 – 1     (CSS) the page opens out of the middle of the broth (a growing circular mask).
- * The pot starts below the wordmark (a view offset), and is centred by the time the camera is over it.
+ *   0.12 – 0.86  the camera rises over the pot to look into the broth.
  */
 import * as THREE from "three";
 import { disposeScene, lerp, lightScene, loop, makeFlames, makeGrate, makeRenderer, makeSteam, shadowFloor, smooth, steel } from "./kit";
@@ -286,16 +284,14 @@ export function startIntroPot(canvas: HTMLCanvasElement, getQ: () => number) {
     const enter = smooth(0, 0.9, born);
     pot.position.y = (1 - enter) * -0.35;
 
-    // Camera: front three-quarter, low → straight down over the broth, close in. Sized so the pot is about as wide
-    // as the old drawing at first (min of 28vw / 36vh, at least 170px).
+    // Camera: front three-quarter, low, tipping up over the broth as q grows.
     const k = smooth(0.12, 0.86, Q);
     const k2 = smooth(0.6, 1, Q);
-    const potPx = Math.max(170, Math.min(W * 0.3, H * 0.38, 360));
+    const potPx = Math.max(150, Math.min(W * 0.6, H * 0.52, 420));
     const fov = (camera.fov * Math.PI) / 180;
     const start = ((2.7 * H) / potPx) / (2 * Math.tan(fov / 2)); // ~2.7 units (pot + handles + steam) fill potPx
-    // Close: the broth disc (radius R_IN) a bit wider than the screen's diagonal.
-    const diag = Math.hypot(W, H);
-    const close = ((2 * R_IN * H) / (diag * 1.15)) / (2 * Math.tan(fov / 2));
+    // Only a little closer as it tips, so the pot stays whole inside its column.
+    const close = start * 0.82;
     const dist = lerp(start, close, k * 0.85 + k2 * 0.15);
     const elev = lerp(0.3, Math.PI / 2 - 0.001, k);
     const azim = lerp(0.18, 0, k);
@@ -306,8 +302,8 @@ export function startIntroPot(canvas: HTMLCanvasElement, getQ: () => number) {
       target.z + Math.cos(elev) * Math.cos(azim) * dist,
     );
     camera.lookAt(target);
-    // At rest the pot sits low (below the wordmark): shift the picture down by 21% of the screen, easing to centre.
-    const shift = (1 - smooth(0.05, 0.55, Q)) * 0.21 * H;
+    // Sit a little low, which leaves room for the steam and the lid.
+    const shift = 0.1 * H;
     camera.setViewOffset(W, H, 0, -shift, W, H);
     camera.updateProjectionMatrix();
 

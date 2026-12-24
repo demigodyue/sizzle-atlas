@@ -158,11 +158,16 @@ export function SiteHeader({ searchItems, searchPlaces }: { searchItems: SearchI
             data-open={(mobile && open) || undefined}
             onMouseEnter={() => !window.matchMedia(MOBILE).matches && setPillsHidden(false)}
             onClick={onPlus}
-            className="nav-circle nav-menu bg-dot text-dot-foreground grid size-[50px] place-items-center rounded-full"
+            className="nav-circle nav-circle--text nav-menu bg-dot text-dot-foreground flex h-[50px] min-w-[50px] items-center justify-center gap-2 rounded-full max-[991px]:px-4 max-[430px]:px-3"
           >
-            <span aria-hidden className="relative grid size-4 place-items-center">
+            <span aria-hidden className="nav-menu__icon relative grid size-4 shrink-0 place-items-center max-[430px]:min-[346px]:hidden">
               <span className="nav-menu__line nav-menu__h" />
               <span className="nav-menu__line nav-menu__v" />
+            </span>
+            {/* A plus alone doesn't say "menu". Narrow phones only have room for the word, the narrowest only for the
+                plus; on large screens the links themselves are visible. */}
+            <span className="text-sm font-medium min-[992px]:hidden max-[345px]:hidden">
+              {open ? <T en="Close" ja="閉じる" /> : <T en="Menu" ja="メニュー" />}
             </span>
           </button>
 
