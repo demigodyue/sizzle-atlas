@@ -1,0 +1,37 @@
+name: Go live
+run-name: Put version ${{ inputs.version }} live
+# Puts a released version on sizzleatlas.com. It waits until somebody presses Approve (environment "live").
+# A release starts it by itself. By hand: Actions, Go live, Run workflow. An older version works too, to go back.
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "Released version, for example 1.0.1", required: true, type: string }
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Upload to AWS Amplify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: { name: live, url: "https://sizzleatlas.com" }
+    permissions:
+      contents: read
+      id-token: write # to sign in to AWS without a stored password
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the zip from the release
+        env: { GH_TOKEN: "${{ github.token }}", VERSION: "${{ inputs.version }}" }
+        run: |
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a version number"; exit 1; }
+          gh release download "v$VERSION" --pattern sizzle-atlas-aws.zip
+      # Pinned to one exact copy, because this step handles AWS access (v6.3.3).
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/sizzle-atlas-go-live
+          aws-region: ap-northeast-1
+      - run: bash aws/go-live.sh sizzle-atlas-aws.zip
+        env:
+          AMPLIFY_APP_ID: ${{ secrets.AMPLIFY_APP_ID }}
+          AMPLIFY_BRANCH: ${{ vars.AMPLIFY_BRANCH }}
+          SITE_URL: https://sizzleatlas.com
