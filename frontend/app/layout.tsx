@@ -4,6 +4,7 @@ import { preconnect } from "react-dom";
 import { AccountBoot } from "@/components/account/account-boot";
 import { T } from "@/components/i18n";
 import { Cursor } from "@/components/motion/cursor";
+import { IntroCurtain } from "@/components/motion/intro-curtain";
 import { LenisProvider } from "@/components/motion/lenis-provider";
 import { MouseDepth } from "@/components/motion/mouse-depth";
 import { PageArt } from "@/components/page-art";
@@ -60,6 +61,11 @@ export const viewport: Viewport = {
   ],
 };
 
+// The intro greets every full load of the home page only. Before first paint, drop it anywhere else, for reduced
+// motion, or when the "wp-intro-skip" flag is set (the E2E specs set it; see tests/e2e/intro.spec.ts).
+const HOME = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/`;
+const INTRO_SKIP = `try{var p=location.pathname,h=${JSON.stringify(HOME)};if(!(p===h||p===h+"index.html"||p+"/"===h)||localStorage.getItem("wp-intro-skip")||matchMedia("(prefers-reduced-motion: reduce)").matches){var d=document.documentElement;d.removeAttribute("data-intro");d.removeAttribute("data-intro-lock")}}catch(e){}`;
+
 // Pick the language before first paint: the visitor's saved choice, else Japanese for a Japanese browser.
 const LANG_INIT = `try{var l=localStorage.getItem("wp:lang");if(!l&&/^ja(-|$)/i.test(navigator.language||""))l="ja";if(l==="ja"){var r=document.documentElement;r.dataset.lang="ja";r.lang="ja";var f=document.createElement("link");f.rel="stylesheet";f.id="wp-ja-fonts";f.href=${JSON.stringify(JA_FONTS)};document.head.appendChild(f)}}catch(e){}`;
 
@@ -114,11 +120,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Every page leads with an Unsplash photo — open the connection before the <img> is parsed.
   preconnect("https://images.unsplash.com");
   return (
-    <html lang="en" suppressHydrationWarning className={`${display.variable} ${sans.variable}`}>
+    <html lang="en" suppressHydrationWarning data-intro="" data-intro-lock="" className={`${display.variable} ${sans.variable}`}>
       <head>
         {process.env.NODE_ENV === "production" && <meta httpEquiv="Content-Security-Policy" content={CSP} />}
         <meta name="referrer" content="strict-origin-when-cross-origin" />
         <script dangerouslySetInnerHTML={{ __html: FRAME_GUARD }} />
+        {/* Decide about the intro before first paint (see INTRO_SKIP). */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SKIP }} />
         <script dangerouslySetInnerHTML={{ __html: LANG_INIT }} />
         <script dangerouslySetInnerHTML={{ __html: ART_LATER }} />
         {/* Cloudflare Web Analytics (lib/analytics.ts): cookieless, deferred, production builds with a token only. */}
@@ -136,6 +144,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           >
             <T en="Skip to content" ja="本文へスキップ" />
           </a>
+          <IntroCurtain />
           <div aria-hidden className="scroll-progress" />
           <LenisProvider />
           <ScrollMotion />

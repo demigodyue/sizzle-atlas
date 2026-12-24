@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
+import { T } from "@/components/i18n";
 import { GasBurner } from "@/components/motion/gas-burner";
+import { SectionArt } from "@/components/section-art";
+
+// Five slats; the middle one lifts first and the outer ones follow (0, 1, 2 steps from the centre).
+const SLATS = [2, 1, 0, 1, 2];
 
 /**
  * The fallback pot (no WebGL; the 3D one is lib/three/intro-pot.ts): an original boiling pot on a gas hob (GasBurner), drawn to look like real cookware: a glossy enamel stockpot shaded
@@ -9,7 +14,8 @@ import { GasBurner } from "@/components/motion/gas-burner";
  * base), a saffron band shaded the same way, a rolled rim, polished steel loop handles; inside, the dark back wall
  * and the boiling water with ripples and a sheen; a domed enamel lid with a polished steel rim, a specular highlight
  * and a glossy black knob on a steel collar (it rattles); soft vapour curling up; a black glass hob with a faint
- * reflection of the pot. The hob runs below the 240 × 210 box (the svg shows overflow).
+ * reflection of the pot. The hob runs below the 240 × 210 box (the svg shows overflow) so the zoom maths, keyed to
+ * that box, stay put.
  */
 function BoilingPot() {
   const body = "M40 86h160v70c0 16-12 26-28 26H68c-16 0-28-10-28-26z";
@@ -178,58 +184,195 @@ function BoilingPot() {
   );
 }
 
-/** How far the lid and the camera go over one screen of scrolling (1 = straight down into the broth). */
-const REACH = 0.5;
-
 /**
- * The home page's simmering pot, beside the headline. Scrolling away lifts the lid and tips the view towards the
- * broth (--q, 0 to REACH). The 3D pot (lib/three/intro-pot.ts) is loaded once the browser is idle, so it never
- * competes with the text; without WebGL the drawing stays, and with reduced motion the drawing stands still.
+ * The intro on every full load of the home page. kervangida.com's preloader, recorded 2026-10-19: a brand-colour
+ * panel holds the logo while a mask fills it left to right (2s, linear) — kept exactly as it was. Under it a pot
+ * boils (flames, a rattling lid, bubbles, steam) on a loop. It then waits for the visitor: the scroll (wheel, swipe,
+ * arrow / space / page keys) drives --q (0 → 1, eased here, reversible). The lid blows off in a puff of steam and the
+ * wordmark lifts away, the pot travels to the middle of the screen and grows; then the lid flies off and the page
+ * opens out of the pot's mouth — all scrubbed by the scroll. (--pdx / --pdy, measured here, are the pot's way to
+ * the centre.) A click, Enter or Escape skips straight to open.
+ *
+ * While it is up <html> carries `data-intro-lock` (no page scroll, Lenis stopped) and `data-intro` (every page
+ * animation paused until the slats start to lift, so the hero's entrance plays as they go). The inline script in
+ * app/layout.tsx drops both before first paint off the home page or for reduced motion; CSS then hides the panel.
  */
-export function HeroPot() {
+export function IntroCurtain() {
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const html = document.documentElement;
     const el = root.current;
-    const canvas = el?.querySelector("canvas");
-    if (!el || !canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || !html.hasAttribute("data-intro-lock")) return;
 
+    let target = 0;
     let q = 0;
-    const onScroll = () => {
-      q = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.9))) * REACH;
-      el.style.setProperty("--q", q.toFixed(4));
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    let frame = 0;
+    let lastY = 0;
+    let finished = false;
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-    let stop: (() => void) | undefined;
+    // How far the pot travels to sit in the middle of the screen as it grows (measured while it is at rest).
+    const pot = el.querySelector<HTMLElement>(".wp-pot-zoom");
+    const measure = () => {
+      if (!pot || q > 0) return;
+      const r = pot.getBoundingClientRect();
+      el.style.setProperty(
+        "--pdx",
+        `${(window.innerWidth / 2 - (r.left + r.width / 2)).toFixed(1)}px`,
+      );
+      // The zoom point is low on the pot's body (transform-origin 50% 72% in globals.css), so the pot covers the screen.
+      el.style.setProperty(
+        "--pdy",
+        `${(window.innerHeight / 2 - (r.top + r.height * 0.72)).toFixed(1)}px`,
+      );
+    };
+    measure();
+    window.addEventListener("resize", measure);
+
+    const cleanup = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("keydown", onKey);
+      el.removeEventListener("click", open);
+    };
+    const finish = () => {
+      finished = true;
+      html.removeAttribute("data-intro");
+      html.removeAttribute("data-intro-lock");
+      window.dispatchEvent(new Event("wp:intro-done"));
+      cleanup();
+    };
+    // Eases toward the target by time, not per frame, so it opens just as quickly on a slow device.
+    let last = 0;
+    const tick = (now: number) => {
+      frame = 0;
+      const dt = last ? Math.min(0.25, (now - last) / 1000) : 1 / 60;
+      last = now;
+      q += (target - q) * (1 - Math.exp(-dt * 7.7));
+      if (Math.abs(target - q) < 0.0005) q = target;
+      el.style.setProperty("--q", q.toFixed(4));
+      // The page starts its own entrance as it begins to open out of the pot.
+      if (q > 0.5) html.removeAttribute("data-intro");
+      if (q >= 0.999) return finish();
+      if (q !== target) frame = requestAnimationFrame(tick);
+      else last = 0;
+    };
+    const nudge = (d: number) => {
+      target = clamp(target + d);
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+    const open = () => nudge(1);
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const px =
+        e.deltaMode === 1
+          ? e.deltaY * 16
+          : e.deltaMode === 2
+            ? e.deltaY * window.innerHeight
+            : e.deltaY;
+      nudge(px / (window.innerHeight * 1.8));
+    };
+    const onTouchStart = (e: TouchEvent) =>
+      (lastY = e.touches[0]?.clientY ?? 0);
+    const onTouchMove = (e: TouchEvent) => {
+      e.preventDefault();
+      const y = e.touches[0]?.clientY ?? lastY;
+      nudge((lastY - y) / (window.innerHeight * 0.9));
+      lastY = y;
+    };
+    const STEPS: Record<string, number> = {
+      ArrowDown: 0.12,
+      PageDown: 0.35,
+      " ": 0.35,
+      ArrowUp: -0.12,
+      PageUp: -0.35,
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const step = STEPS[e.key];
+      if (step) {
+        e.preventDefault();
+        nudge(step);
+      } else if (["Enter", "Escape", "Tab"].includes(e.key)) {
+        if (e.key !== "Tab") e.preventDefault();
+        open();
+      }
+    };
+
+    // The real-time 3D pot (lib/three/intro-pot.ts) replaces the drawing once it's running; without WebGL the
+    // drawing and its CSS animation stay. Loaded only here, so other pages never download three.js.
+    let stop3d: (() => void) | undefined;
     let gone = false;
-    const load = () => {
-      if (gone) return;
+    const canvas = el.querySelector<HTMLCanvasElement>(".wp-intro__three");
+    if (canvas) {
       import("@/lib/three/kit")
         .then(async (kit) => {
           if (gone || !kit.webglAvailable()) return;
           const { startIntroPot } = await import("@/lib/three/intro-pot");
           if (gone) return;
-          stop = startIntroPot(canvas, () => q);
+          stop3d = startIntroPot(canvas, () => parseFloat(el.style.getPropertyValue("--q")) || 0);
           el.dataset.three = "";
         })
         .catch(() => {});
-    };
-    // Safari has no requestIdleCallback.
-    const timer = window.setTimeout(() => ("requestIdleCallback" in window ? window.requestIdleCallback(load, { timeout: 1500 }) : load()), 200);
-    return () => {
+    }
+    const stopThree = () => {
       gone = true;
-      window.clearTimeout(timer);
-      window.removeEventListener("scroll", onScroll);
-      stop?.();
+      stop3d?.();
+      stop3d = undefined;
+    };
+    window.addEventListener("wp:intro-done", stopThree, { once: true });
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("keydown", onKey);
+    el.addEventListener("click", open);
+    return () => {
+      stopThree();
+      if (!finished) cleanup();
     };
   }, []);
 
   return (
-    <div ref={root} aria-hidden className="hero-pot">
-      <canvas className="hero-pot__three" />
-      <BoilingPot />
+    <div ref={root} aria-hidden className="wp-intro">
+      {SLATS.map((d, i) => (
+        <span
+          key={i}
+          className="wp-intro__slat"
+          style={{ "--s": i, "--d": d } as CSSProperties}
+        />
+      ))}
+      {/* The site's engravings on the panel too, in its cream ink, behind the wordmark and pot. */}
+      <SectionArt offset={0} />
+      <canvas className="wp-intro__three" />
+      <div className="wp-intro__stack">
+        <span className="wp-intro__mark">
+          <span className="wp-intro__outline">Sizzle Atlas</span>
+          <span className="wp-intro__fill">Sizzle Atlas</span>
+        </span>
+        <span className="wp-pot-zoom">
+          <BoilingPot />
+        </span>
+      </div>
+      <div className="wp-intro__cue">
+        {/* A mouse and "scroll" for mice and trackpads; a rising finger-swipe and "swipe up or tap" on touch screens. */}
+        <span className="wp-intro__mouse wp-intro__for-mouse">
+          <span />
+        </span>
+        <span className="wp-intro__swipe wp-intro__for-touch">
+          <span />
+        </span>
+        <span className="label-caps wp-intro__for-mouse">
+          <T en="Scroll to start cooking" ja="スクロールして料理をはじめよう" />
+        </span>
+        <span className="label-caps wp-intro__for-touch">
+          <T en="Swipe up or tap to start cooking" ja="上にスワイプかタップではじめよう" />
+        </span>
+      </div>
     </div>
   );
 }

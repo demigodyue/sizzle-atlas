@@ -280,15 +280,7 @@ tests/unit, tests/e2e    Vitest and Playwright
   `Cursor` label over `[data-cursor="…"]` (text = attribute value; ≥768px, fine pointers).
 - Nav: pills hide upward on scroll down (desktop), slide in from the right via the plus (≤991px); 10px direction threshold.
 - Tabs (TrendingDishes): Flip pill 0.5s; text/photo swap 0.65s on "slush"; auto-advance to tab 2 at "center 75%".
-- **Home page (2026-12-24, current; replaces everything below that describes the home page)**: visitors said the site was
-  complicated and its purpose unclear. The page went from ~17 screens to ~5 and says what it is first. app/page.tsx:
-  `Hero` (tomato `--dot` poster: "Cook N famous dishes from N cuisines", `HeroSearch` = a plain GET form to /recipes?q=,
-  Browse recipes, `HeroPot`), `PopularPanel` (8 RecipeCards, 6 on phones), `CuisinePanel` (the card deal, no longer pinned),
-  `HelpPanel` (Cook Mode, timers, shopping list beside `Stove3D`). No intro lock, no pinned scenes, no jar, no charts, no
-  marquee. Keep it so: a new home section has to help someone find or cook a dish. `HeroPot` writes --q 0 → 0.5 over one
-  screen of scroll. `.art-clear` keeps the engravings off the text. Below 992px the menu button shows the word "Menu"
-  (word only ≤430px, plus only ≤345px, so the bar stays on one line; tests/e2e/home.spec.ts checks 320/360/375 in both languages).
-- History: home from the About section down (2026-10-20): AboutPanel, TrendingPanel, CuisinePanel, QuickPanel, CtaPanel
+- Home from the About section down (2026-10-20): AboutPanel, TrendingPanel, CuisinePanel, QuickPanel, CtaPanel
   (components/sections/home-panels.tsx, trending-panel.tsx, cuisine-panel.tsx, quick-panel.tsx). About: "A kitchen atlas" headline, short ScrubWords pitch,
   CountUp stats (dishes, cuisines, avg. hours), button, and three endlessly running photo columns (.about-cols; middle
   reversed; paused on hover/focus; still for reduced motion). The stacking-panel transition was tried and dropped
@@ -336,6 +328,30 @@ tests/unit, tests/e2e    Vitest and Playwright
   width. To swap a drawing: drop a PNG/JPG in art-src (it is cleaned on the next run) and edit `place`. Drawings stay
   in the outer bands; below 48rem the tile is 150% wide (centre crop). Regenerate with node scripts/make-page-art.mjs.
   Sections with their own colour cover it; the Trending panel dropped its bg-background so the art shows through.
+- Intro curtain (2026-10-19, recorded from kervangida.com; that site has no route transition, its transition is
+  this first-load preloader): `IntroCurtain` (components/motion/intro-curtain.tsx, `.wp-intro` in globals.css). A
+  full-screen `--dot` panel; the SIZZLE ATLAS wordmark fills left to right over its outline (2s linear, from 0.1s) —
+  the user wants that picture kept as is. 2026-10-20 additions (user: "add some animation like the cooking stove …
+  waits for user to scroll … scroll animation and transition"; a slot-reel / split version was tried and reverted):
+  an original boiling pot under the wordmark (lid rattle, bubbles, steam on loop) — made realistic in two rounds
+  (the second, 2026-10-20: cylinder shading with key light / specular streak / reflected light, polished-steel
+  handles and lid rim, glossy black knob on a steel collar, water sheen, blurred vapour, a black-glass hob with the
+  pot's reflection; GasBurner got graded translucent jets with a hot inner cone and glow, a ported aluminium crown
+  and lit cast-iron grates; StoveScene got a cast-iron skillet, shimmering oil, round-shaded vegetables via CSS
+  url(#stove-*) gradients, brushed stainless, knurled chrome knobs and tinted oven glass) — first round: a
+  shaded enamel body, a domed enamel lid with a sheen, lip and turned metal knob, and a gas hob drawn below the
+  240 × 210 box (overflow visible, so the zoom maths keyed to the box stay put): black top with knobs, cast-iron
+  grate, metal burner crown and a ring of 16 blue gas jets (pale cores, orange tips) flickering, plus a blue glow — a "Scroll to start
+  cooking" cue, and no automatic exit. The wheel / swipe / arrow, space and page keys drive --q (eased in JS,
+  reversible): lid blows off + steam puffs (q 0 → 0.25), the wordmark lifts -28vh / scale 0.9 / fades (0.05 → 0.35),
+  the pot travels to the screen centre and grows ×4 on a point 72% down its box (q 0.06 → 0.45, --pdx/--pdy measured
+  in JS) — the user approved the motion up to this frame. Then the lid flies off screen (0.45 → 0.65) and the page
+  opens out of the pot's mouth (0.5 → 1): a radial mask hole on .wp-intro, centred on the mouth, fills it exactly and
+  widens exponentially until the page covers the screen (a version that zoomed the pot to fill the screen in green and
+  faded was replaced). Click / Enter / Escape / Tab skip to open. Shown on every full load of the home page only:
+  <html> starts with `data-intro` (pauses all page animation until q 0.5, so the hero's entrance plays as it opens) and `data-intro-lock` (overflow hidden; LenisProvider stops
+  Lenis until "wp:intro-done"); the INTRO_SKIP head script in app/layout.tsx drops both before first paint off the
+  home page, for reduced motion, or when localStorage "wp-intro-skip" is set (the page-swing spec sets it).
 - Hungry Tiger scroll (2026-10-19, recorded from eathungrytiger.com via the user's Refero link): GSAP ScrollTrigger
   word scrub — each `.word` goes 0.2 → 1 opacity (0.2 long, 0.4 apart, power1.out), scrubbed "top 90%" → "top center".
   Ported into ScrollMotion as `[data-scrub="words"]` (`ScrubWords`, components/motion/scrub-words.tsx); it replaces the
@@ -370,10 +386,12 @@ tests/unit, tests/e2e    Vitest and Playwright
   which adds frame-ancestors, plus HSTS etc.). Any new third-party origin (script, style, font, image, connect, frame)
   must be added there deliberately. FRAME_GUARD stands in for frame-ancestors on hosts that can't send headers.
 - **3D scenes (2026-10-29)**: three.js 0.180 (`lib/three/`): kit.ts (renderer, studio environment, grate, gas
-  flames, steam, loop that pauses off screen), intro-pot.ts (driven by HeroPot's scroll), stove.ts (driven by
-  HelpPanel's --p). Both are dynamically imported (components/sections/hero-pot.tsx, stove-3d.tsx) and only start when
+  flames, steam, loop that pauses off screen), intro-pot.ts (driven by --q on .wp-intro), stove.ts (driven by the CTA
+  section's --p). Both are dynamically imported (IntroCurtain, components/sections/stove-3d.tsx) and only start when
   `webglAvailable()` (failIfMajorPerformanceCaveat, so software WebGL, e.g. headless test browsers, keeps the SVGs).
-  They set data-three, which hides the SVG fallback. Everything is procedural (no model/texture files).
+  They set data-three, which hides the SVG fallback; with data-three the intro opens with a circular mask from the
+  centre instead of the SVG pot-mouth mask. Everything is procedural (no model/texture files). The intro's q easing
+  is time-based so it opens as fast on slow devices.
 - Hosting: AWS Amplify, manual deploys (`npm run build:aws -- <https address>` → sizzle-atlas-aws.zip). Not Amplify's Git
   builds: they support Next.js 12–15 only. `npm run build` still writes site/ for Live Server.
 - No `dangerouslySetInnerHTML` / `innerHTML` with user content (JSON-LD uses escaped, static recipe data; the flying

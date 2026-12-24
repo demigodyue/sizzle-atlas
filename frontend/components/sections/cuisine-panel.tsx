@@ -11,11 +11,11 @@ import type { CuisineSummary } from "@/db/queries/cuisines";
 const TILT = [-7, 5, -3, 8, -5, 3, -8, 6, -2, 4, -6, 7];
 
 /**
- * Cuisines as a card stack that opens with the scroll: while the section scrolls into place, the cards deal out of a
- * leaning pile (the top card first) to their places in the grid: 6 × 2 on large screens, 3 × 4 on phones (--n spreads
- * the deal). It isn't pinned, so it costs no extra scrolling. Scrubbed by ScrollMotion's --p; each card's offset from
- * the pile is measured here (--dx / --dy). Tabbing to a card while the stack is closed scrolls to the open grid.
- * Reduced motion / no JS: the open grid as a normal section.
+ * Cuisines as a card stack that opens with the scroll: the section pins with all the cuisine cards piled up in
+ * the middle of the grid, each leaning its own way; scrolling deals them out one by one (the top card first) to
+ * their places in the grid — 6 × 2 on large screens, 3 × 4 on phones (--n spreads the deal over the scroll). Scrubbed by ScrollMotion's --p; each card's
+ * offset from the pile is measured here (--dx / --dy). Tabbing to a card while the stack is closed scrolls to the
+ * open grid. Reduced motion / no JS: the open grid as a normal section.
  */
 export function CuisinePanel({ cuisines }: { cuisines: CuisineSummary[] }) {
   const section = useRef<HTMLElement>(null);
@@ -57,12 +57,20 @@ export function CuisinePanel({ cuisines }: { cuisines: CuisineSummary[] }) {
       id="cuisines"
       aria-labelledby="cuisines-title"
       data-progress
-      data-progress-start="top 70%"
-      data-progress-end="top 8%"
+      data-progress-start="top top"
+      data-progress-end="bottom bottom"
       className="room cuisine-stack relative isolate scroll-mt-0"
     >
       <SectionArt offset={1200} />
       <div className="cuisine-stack__stage container-page">
+        <div className="label-caps text-muted-foreground flex justify-between border-b pb-3">
+          <span>
+            <T en="02 · The collection" ja="02 · コレクション" />
+          </span>
+          <span>
+            <T en={`${cuisines.length} kitchens`} ja={`${cuisines.length}の食文化`} />
+          </span>
+        </div>
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2">
           <h2 id="cuisines-title" className="cuisine-stack__title font-display">
             <T
@@ -96,14 +104,15 @@ export function CuisinePanel({ cuisines }: { cuisines: CuisineSummary[] }) {
                 <span className="cuisine-card__photo">
                   <LImage src={c.image} alt={c.imageAlt} altJa={c.ja.imageAlt} fill sizes="(min-width: 1024px) 20vw, 46vw" className="object-cover" />
                 </span>
+                <span className="label-caps cuisine-card__num">{String(i + 1).padStart(2, "0")}</span>
                 <span className="cuisine-card__meta">
                   <span className="cuisine-card__name font-display block text-balance text-[clamp(0.8rem,1.15vw,1.2rem)] leading-none uppercase">
                     <T en={c.name} ja={c.ja.name} />
                   </span>
                   <span className="label-caps mt-1.5 hidden truncate text-[0.6875rem] sm:block">
                     <T
-                      en={`${c.recipeCount} ${c.recipeCount === 1 ? "recipe" : "recipes"}`}
-                      ja={`${c.recipeCount}品`}
+                      en={`${c.country} · ${c.recipeCount} ${c.recipeCount === 1 ? "recipe" : "recipes"}`}
+                      ja={`${c.ja.country} · ${c.recipeCount}品`}
                     />
                   </span>
                 </span>
