@@ -5,10 +5,15 @@ test("search for a dish, open it and save it to favorites", async ({ page }) => 
   await expect(page.getByRole("heading", { level: 1, name: "All recipes" })).toBeVisible();
 
   // Search (filtered in the browser, mirrored into the URL)
-  await page.getByLabel("Search dishes, ingredients or countries").fill("chicken momo");
-  await expect(page).toHaveURL(/[?&]q=chicken\+momo/);
+  const search = page.getByLabel("Search dishes, ingredients or countries");
   const results = page.getByRole("list").filter({ has: page.getByRole("article") });
-  await expect(results.getByRole("article")).toHaveCount(1);
+  // Typing before the page's scripts have started does nothing, so type again until the list reacts.
+  await expect(async () => {
+    await search.fill("");
+    await search.fill("chicken momo");
+    await expect(results.getByRole("article")).toHaveCount(1, { timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page).toHaveURL(/[?&]q=chicken\+momo/);
 
   // Open the recipe
   await results.getByRole("link", { name: "Chicken Momo" }).click();
