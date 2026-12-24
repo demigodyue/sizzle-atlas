@@ -288,7 +288,7 @@ tests/unit, tests/e2e    Vitest and Playwright
   - Quick meals: a kitchen timer sweeps 0 → 30 and each dish lands at its real minute (`.timer`).
   - Cook tonight: the two words slide in from the sides, the stove rises (`.tonight`); the flame still follows --p.
   All on CSS scroll timelines (view-timeline on the section), transform only; the CSS outside `@supports` is the finished state.
-- **Speed rules (2026-12-24)**: measured in Chromium at 2× on an RTX 4070, uncapped, the slowest section went 110 → 259 fps.
+- **Speed rules (2026-12-24)**: measured in Chromium at 2× on an RTX 4070, uncapped, the slowest section went from 110 to 150–260 fps (it varies by run).
   Chromium crashes when a view transition captures a resting section, so every `startViewTransition` must call `keepAwake()`
   (lib/rest.ts) first. What did it: `OffscreenRest` (components/motion/offscreen-rest.tsx) gives tall sections `content-visibility: auto` with
   their measured height; before, every loop on the page ran all the time. 3D scenes compile their shaders first
