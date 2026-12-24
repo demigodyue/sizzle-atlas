@@ -8,7 +8,7 @@
  * The pot starts below the wordmark (a view offset), and is centred by the time the camera is over it.
  */
 import * as THREE from "three";
-import { disposeScene, lerp, lightScene, loop, makeFlames, makeGrate, makeRenderer, makeSteam, shadowFloor, smooth, steel } from "./kit";
+import { disposeScene, lerp, lightScene, loop, makeFlames, makeGrate, makeRenderer, makeSteam, shadowFloor, smooth, steel, whenCompiled } from "./kit";
 
 const RIM = 0.95; // top of the pot wall
 const BROTH = 0.78; // broth surface height
@@ -211,7 +211,7 @@ function buildPot() {
   };
 }
 
-export function startIntroPot(canvas: HTMLCanvasElement, getQ: () => number) {
+export function startIntroPot(canvas: HTMLCanvasElement, getQ: () => number, onReady: () => void) {
   const renderer = makeRenderer(canvas);
   const scene = new THREE.Scene();
   const { key } = lightScene(renderer, scene, 5);
@@ -266,7 +266,7 @@ export function startIntroPot(canvas: HTMLCanvasElement, getQ: () => number) {
 
   let born = 0;
   let qSmooth = 0;
-  const stop = loop(canvas, (dt, t) => {
+  const frame = (dt: number, t: number) => {
     born += dt;
     const q = getQ();
     qSmooth += (q - qSmooth) * Math.min(1, dt * 14);
@@ -312,6 +312,10 @@ export function startIntroPot(canvas: HTMLCanvasElement, getQ: () => number) {
     camera.updateProjectionMatrix();
 
     renderer.render(scene, camera);
+  };
+  const stop = whenCompiled(renderer, scene, camera, () => {
+    onReady();
+    return loop(canvas, renderer, frame);
   });
 
   return () => {

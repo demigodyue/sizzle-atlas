@@ -5,7 +5,7 @@
  * front knob and grows the flame; once it's lit the skillet tosses its food in a loop, steam rises and oil spits.
  */
 import * as THREE from "three";
-import { castIron, disposeScene, lerp, lightScene, loop, makeFlames, makeGrate, makeRenderer, makeSteam, shadowFloor, smooth, steel } from "./kit";
+import { castIron, disposeScene, lerp, lightScene, loop, makeFlames, makeGrate, makeRenderer, makeSteam, shadowFloor, smooth, steel, whenCompiled } from "./kit";
 
 const PAN_Y = 0.02; // skillet base, on the grate
 const FLOOR = 0.055; // cooking surface inside the pan
@@ -141,7 +141,7 @@ function food() {
   return { group, bits };
 }
 
-export function startStove(canvas: HTMLCanvasElement, getLit: () => number, still: boolean) {
+export function startStove(canvas: HTMLCanvasElement, getLit: () => number, still: boolean, onReady: () => void) {
   const renderer = makeRenderer(canvas);
   const scene = new THREE.Scene();
   lightScene(renderer, scene, 6);
@@ -264,7 +264,12 @@ export function startStove(canvas: HTMLCanvasElement, getLit: () => number, stil
     renderer.render(scene, camera);
   };
 
-  const stop = still ? (frame(0.016, 1), () => {}) : loop(canvas, frame);
+  const stop = whenCompiled(renderer, scene, camera, () => {
+    onReady();
+    if (!still) return loop(canvas, renderer, frame);
+    frame(0.016, 1);
+    return () => {};
+  });
   return () => {
     stop();
     ro.disconnect();

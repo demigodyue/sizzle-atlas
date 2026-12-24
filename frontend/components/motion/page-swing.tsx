@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { SectionArt } from "@/components/section-art";
 import { slush } from "./slush-ease";
+import { keepAwake } from "@/lib/rest";
 
 /**
  * The page transition: Slush's card style (their Barba `runTransition` — the page becomes a rounded card in 3D, with
@@ -160,6 +161,7 @@ export function PageSwing() {
         root.dataset.vtPhoto = "";
       }
 
+      const letRest = keepAwake();
       let transition: ViewTransition;
       try {
         transition = document.startViewTransition(async () => {
@@ -186,6 +188,7 @@ export function PageSwing() {
           }
         });
       } catch {
+        letRest();
         running = false;
         delete root.dataset.swing;
         router.push(href);
@@ -213,6 +216,7 @@ export function PageSwing() {
         .catch(() => {});
 
       transition.finished.finally(() => {
+        letRest();
         animations.forEach((a) => a.cancel());
         delete root.dataset.swingPanels;
         delete root.dataset.swing;

@@ -1,3 +1,5 @@
+import { keepAwake } from "@/lib/rest";
+
 /**
  * Switches something page-wide (language, theme) with a circle that grows out of the button that was pressed:
  * a view transition whose new state is revealed through an expanding clip-path circle, the page and the header
@@ -25,10 +27,12 @@ export function circleReveal(from: Element | null, update: () => void) {
 
   busy = true;
   root.dataset.vt = "reveal";
+  const letRest = keepAwake();
   let transition: ViewTransition;
   try {
     transition = document.startViewTransition(update);
   } catch {
+    letRest();
     busy = false;
     delete root.dataset.vt;
     update();
@@ -49,6 +53,7 @@ export function circleReveal(from: Element | null, update: () => void) {
     .catch(() => {});
   transition.finished.finally(() => {
     // Don't leave the end state behind for the next view transition's pseudo-elements.
+    letRest();
     animations.forEach((a) => a.cancel());
     busy = false;
     delete root.dataset.vt;

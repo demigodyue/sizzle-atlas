@@ -9,6 +9,7 @@ import { LenisProvider } from "@/components/motion/lenis-provider";
 import { MouseDepth } from "@/components/motion/mouse-depth";
 import { PageArt } from "@/components/page-art";
 import { MotionProvider } from "@/components/motion/motion-provider";
+import { OffscreenRest } from "@/components/motion/offscreen-rest";
 import { PageSwing } from "@/components/motion/page-swing";
 import { ScrollMotion } from "@/components/motion/scroll-motion";
 import { SiteFooter } from "@/components/sections/site-footer";
@@ -150,6 +151,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <ScrollMotion />
           <MouseDepth />
           <PageSwing />
+          <OffscreenRest />
           <Cursor />
           <AccountBoot />
           <TitleSync />

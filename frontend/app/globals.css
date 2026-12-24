@@ -220,20 +220,25 @@
 }
 /* Reading text set in the display face (the dish story, the About pitch) is long Japanese prose: regular Noto Sans
    JP throughout (digits included) with reading leading, not bold display type. */
-:root[data-lang="ja"] p.font-display:not(.quick-zoom__title) {
+:root[data-lang="ja"] p.font-display {
   word-break: normal;
 }
-:root[data-lang="ja"] p.font-display:not(.quick-zoom__title) [data-l="ja"] {
+:root[data-lang="ja"] p.font-display [data-l="ja"] {
   font-family: var(--font-jp), sans-serif;
   font-weight: 500;
   line-height: 1.75;
 }
-:root[data-lang="ja"] :is(h1, .text-display, .cuisine-stack__title, .cta-stove__title, .quick-zoom__title, .slide-band__line) {
+:root[data-lang="ja"] :is(h1, .text-display, .home-title, .tonight__title) {
   font-family: var(--font-display-face), var(--font-jp-display), var(--font-jp), sans-serif;
 }
-:root[data-lang="ja"] :is(h1, .text-display, .cuisine-stack__title, .cta-stove__title, .quick-zoom__title, .slide-band__line) [data-l="ja"] {
+:root[data-lang="ja"] :is(h1, .text-display, .home-title, .tonight__title) [data-l="ja"] {
   font-size: 1em;
   font-weight: 400;
+}
+/* Titles with a number in them ("30分で…"): digits in the Japanese face too, or they come out thin. */
+:root[data-lang="ja"] .home-title {
+  font-family: var(--font-jp-display), var(--font-jp), sans-serif;
+  line-height: 1.1;
 }
 /* Cuisine names run up to six wide characters ("イタリア料理"): size them to fit the card. */
 :root[data-lang="ja"] .cuisine-card__name {
@@ -292,7 +297,7 @@
   .dark .page-art::before {
     opacity: 0.4;
   }
-  /* The engravings tile is large (lines.webp), so it isn't fetched until the page has loaded and the browser is idle
+  /* The engravings tile is large (lines.avif), so it isn't fetched until the page has loaded and the browser is idle
      (data-art on <html>, set by ART_LATER in app/layout.tsx); then the drawings fade in. The ink is a flat gradient
      rather than a background colour: accessibility checkers can't see the mask and would otherwise read the ink as a
      solid layer behind all text. */
@@ -314,7 +319,7 @@
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
-    background-image: linear-gradient(color-mix(in srgb, currentColor 42%, transparent), color-mix(in srgb, currentColor 42%, transparent));
+    background-image: linear-gradient(color-mix(in srgb, currentColor var(--art-ink, 42%), transparent), color-mix(in srgb, currentColor var(--art-ink, 42%), transparent));
     opacity: 0;
     transition: opacity 0.9s ease;
   }
@@ -323,11 +328,19 @@
     mask: var(--art-lines) center var(--art-y, 0px) / var(--art-w) auto repeat-y;
     opacity: 1;
   }
-  /* After both rules above, so phones really get the whole tile at screen width. */
+  /* After both rules above, so phones really get the whole tile at screen width (and the smaller file). */
   @media (width < 48rem) {
     .page-art,
     .section-art {
       --art-w: 100%;
+    }
+    :root[data-art] .page-art::after {
+      -webkit-mask-image: var(--art-lines-sm);
+      mask-image: var(--art-lines-sm);
+    }
+    :root[data-art] .section-art {
+      -webkit-mask-image: var(--art-lines-sm);
+      mask-image: var(--art-lines-sm);
     }
   }
   /* Archivo, expanded and extra bold, uppercase, slightly tight. */
@@ -2038,21 +2051,11 @@
   }
 }
 
-/* ---------- Scroll-scrubbed sections (2026-10-19) ----------
-   Everything here moves with the scroll position, like the jar stage, instead of playing once:
+/* ---------- Scroll-driven sections ----------
    - hero: as it scrolls away the headline block sinks back and fades, and the SIZZLE ATLAS letters fan apart
-   - after About every section moves its own way, all scrubbed by ScrollMotion's --p (0 → 1, set on [data-progress]):
-     · Trending: a SlideBand (headline sliding left to right, outlined copy the other way; x-parallax), rows whose
-       rule draws across and whose title rises out of a mask one by one, a photo window that opens and zooms out
-     · Cuisines: pinned card stack — all ten cards start piled up and leaning; the scroll deals them out, top card
-       first, to their places in the grid (offsets measured by CuisinePanel)
-     · Quick meals: pinned zoom-out — the first dish starts as a full-screen photo under "Dinner in 30 minutes" and
-       shrinks into its grid slot while the other three rise in beside it and the heading slides up
-     · call to action: pinned stove — the scroll turns the knob and the flame grows under the pan (StoveScene),
-       then the pan tosses, steam curls and oil spits on loop; "Cook tonight" rises out of a mask line by line
-     Without JS or with reduced motion --p is never set and everything sits in its finished state.
    - footer: the wordmark letters rise one after another
-   The hero and footer use CSS scroll-driven animations (off the main thread); browsers without them show the end state. */
+   - home page from Trending down: see "Home, second half" near the end of this file
+   All CSS scroll timelines (off the main thread); browsers without them show the end state. */
 @keyframes wp-hero-exit {
   to {
     transform: translateY(-14vh) scale(0.84);
@@ -2112,35 +2115,6 @@
 }
 
 @layer components {
-  /* Sliding headline bands (SlideBand). */
-  .slide-band {
-    overflow: hidden;
-    padding-block: clamp(3rem, 7vw, 6rem) clamp(1.5rem, 3vw, 2.5rem);
-  }
-  .slide-band__line {
-    display: flex;
-    width: max-content;
-    align-items: center;
-    gap: 2.5vw;
-    padding-right: 2.5vw;
-    font-size: clamp(2.75rem, 8.4vw, 7.75rem);
-    line-height: 0.9;
-    text-transform: uppercase;
-    white-space: nowrap;
-    will-change: translate;
-  }
-  .slide-band__line--outline {
-    margin-top: 0.08em;
-    color: transparent;
-    -webkit-text-stroke: 1.5px var(--headline);
-    opacity: 0.6;
-  }
-  .slide-band__mark {
-    width: 0.45em;
-    height: 0.45em;
-    flex-shrink: 0;
-    color: var(--headline);
-  }
 
   /* About: three columns of dish photos running endlessly (the middle one downward), paused while pointed at. */
   .about-cols {
@@ -2183,83 +2157,6 @@
       scale: 1.07;
     }
   }
-
-  /* Trending: the active row slides right in the headline colour; its photo wipes up over the last one. */
-  .trend-rows__item {
-    position: relative;
-  }
-  .trend-rows__item::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 1px;
-    background: var(--border);
-    transform-origin: left;
-  }
-  .trend-frame__zoom {
-    position: absolute;
-    inset: 0;
-    display: block;
-  }
-  .trend-row__title {
-    transition:
-      color 0.3s var(--ease-out),
-      translate 0.4s var(--ease-out);
-  }
-  .trend-row[data-active] .trend-row__title {
-    color: var(--headline);
-    translate: 0.5rem 0;
-  }
-  .trend-row__arrow {
-    opacity: 0;
-    translate: -6px 6px;
-    transition:
-      opacity 0.3s var(--ease-out),
-      translate 0.4s var(--ease-out);
-  }
-  .trend-row[data-active] .trend-row__arrow {
-    opacity: 1;
-    translate: 0 0;
-  }
-  .trend-shot {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    clip-path: inset(100% 0 0 0);
-    /* The old photo stays until the new one has covered it. */
-    transition: clip-path 0s linear 0.7s;
-  }
-  .trend-shot[data-on] {
-    z-index: 2;
-    clip-path: inset(0 0 0 0);
-    transition: clip-path 0.7s var(--ease-in-out);
-  }
-
-  /* Cuisines: the card stack. Static layout = the open grid. */
-  .cuisine-stack__stage {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding-block: 6rem;
-  }
-  .cuisine-stack__title {
-    color: var(--headline);
-    font-size: clamp(2rem, 4.6vw, 4.25rem);
-    line-height: 0.9;
-    text-transform: uppercase;
-  }
-  .cuisine-stack__grid {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-  @media (width >= 64rem) {
-    .cuisine-stack__grid {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 1rem;
-    }
-  }
   .cuisine-card {
     position: relative;
     display: block;
@@ -2281,15 +2178,6 @@
       scale: 1.06;
     }
   }
-  .cuisine-card__num {
-    position: absolute;
-    top: 0.75rem;
-    left: 0.75rem;
-    padding: 0.35rem 0.7rem;
-    border-radius: 9999px;
-    background: var(--card);
-    color: var(--card-foreground);
-  }
   .cuisine-card__meta {
     position: absolute;
     inset: auto 0.75rem 0.75rem 0.75rem;
@@ -2300,11 +2188,6 @@
   }
   /* Three cards across a phone leave ~100px each: tighter insets so names like "Middle Eastern" fit. */
   @media (width < 40rem) {
-    .cuisine-card__num {
-      top: 0.375rem;
-      left: 0.375rem;
-      padding: 0.2rem 0.5rem;
-    }
     /* The name becomes a full-width bar along the card's foot so "Vietnamese" fits whole. */
     .cuisine-card__meta {
       inset: auto 0 0 0;
@@ -2316,78 +2199,6 @@
       letter-spacing: -0.01em;
       hyphens: auto;
     }
-  }
-  /* Quick meals (zoom-out). Static layout = the finished grid. */
-  .quick-zoom__stage {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: clamp(1.5rem, 3vw, 2.5rem);
-    padding-block: 6rem;
-  }
-  .quick-zoom__grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-  @media (width >= 64rem) {
-    .quick-zoom__grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 1rem;
-    }
-    .quick-zoom__grid .quick-tile {
-      aspect-ratio: 4 / 5;
-    }
-  }
-  .quick-zoom__hero {
-    z-index: 2;
-  }
-  .quick-zoom__hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.15));
-    opacity: 0;
-    pointer-events: none;
-  }
-  .quick-zoom__title {
-    display: none;
-  }
-
-  /* Call to action with the stove. Static layout = the finished panel, stove lit. */
-  .cta-stove__stage {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-    padding-block: 6rem 4rem;
-  }
-  .cta-stove__body {
-    display: grid;
-    flex: 1;
-    min-height: 0;
-    align-items: center;
-    gap: 1.5rem 3rem;
-  }
-  @media (width >= 64rem) {
-    .cta-stove__body {
-      grid-template-columns: 0.85fr 1.15fr;
-    }
-  }
-  .cta-stove__title {
-    display: flex;
-    flex-direction: column;
-    color: inherit;
-    font-size: clamp(3rem, 8.4vw, 7.25rem);
-    line-height: 0.86;
-    text-transform: uppercase;
-  }
-  .cta-stove__line {
-    display: block;
-    overflow: clip;
-  }
-  .cta-stove__line > span {
-    display: block;
   }
 
   /* The 3D stove (Stove3D) sits over the drawing, which hides once the canvas is running (data-three). */
@@ -2505,131 +2316,6 @@
 
 /* The --p scrubs (ScrollMotion sets --p only when JS runs and motion is allowed; the fallbacks are the end state). */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .trend-rows__item {
-    --q: clamp(0, (var(--p, 1) - var(--k, 0) * 0.1) / 0.5, 1);
-    overflow: clip;
-    overflow-clip-margin: 6px;
-  }
-  .trend-rows__item > .trend-row {
-    translate: 0 calc((1 - var(--q)) * 105%);
-  }
-  .trend-rows__item::after {
-    scale: var(--q) 1;
-  }
-  .trend-frame {
-    clip-path: inset(calc((1 - var(--p, 1)) * 16%) round var(--radius));
-  }
-  .trend-frame__zoom {
-    scale: calc(1.35 - 0.35 * var(--p, 1));
-  }
-
-  .cuisine-stack {
-    height: 280svh;
-  }
-  .cuisine-stack__stage {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    padding-block: 4.75rem 1.25rem;
-  }
-  .cuisine-stack__grid {
-    flex: 1;
-    min-height: 0;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(4, minmax(0, 1fr));
-  }
-  @media (width >= 64rem) {
-    .cuisine-stack__grid {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .cuisine-stack__grid .cuisine-card {
-    height: 100%;
-    aspect-ratio: auto;
-    box-shadow: 0 calc((1 - var(--o)) * 18px) calc((1 - var(--o)) * 40px) rgb(0 0 0 / calc((1 - var(--o)) * 0.3));
-  }
-  /* --o: this card's way out of the pile (top card first, the deal spread over 0.06–0.96 of the scroll whatever
-     the number of cards --n); --dx/--dy: the pile centre from its slot. */
-  .cuisine-stack__slot {
-    --o: clamp(0, (var(--p, 1) - 0.06 - var(--k, 0) * 0.6 / max(var(--n, 12) - 1, 1)) / 0.3, 1);
-    transform: translate(calc(var(--dx, 0px) * (1 - var(--o))), calc((var(--dy, 0px) + var(--k, 0) * 4px) * (1 - var(--o))))
-      rotate(calc(var(--t, 0deg) * (1 - var(--o))));
-  }
-  @media (width < 40rem) {
-    .cuisine-stack__stage > div:nth-child(2) > p {
-      display: none;
-    }
-  }
-
-  .quick-zoom {
-    --e: clamp(0, var(--p, 1) / 0.45, 1);
-    height: 260svh;
-  }
-  .quick-zoom__stage {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    overflow: clip;
-    padding-block: 4.5rem 2rem;
-  }
-  .quick-zoom__hero {
-    transform: translate(calc(var(--dx, 0px) * (1 - var(--e))), calc(var(--dy, 0px) * (1 - var(--e))))
-      scale(calc(1 + (var(--s, 1) - 1) * (1 - var(--e))));
-    border-radius: calc(var(--radius) / (1 + (var(--s, 1) - 1) * (1 - var(--e))));
-  }
-  .quick-zoom__hero::after {
-    opacity: calc(1 - var(--e));
-  }
-  .quick-zoom__pill {
-    opacity: clamp(0, (var(--e) - 0.8) / 0.2, 1);
-  }
-  .quick-zoom__slot {
-    --r: clamp(0, (var(--p, 1) - 0.3 - var(--k, 0) * 0.08) / 0.3, 1);
-  }
-  .quick-zoom__rest {
-    translate: 0 calc((1 - var(--r)) * 60svh);
-    opacity: var(--r);
-  }
-  .quick-zoom__head {
-    translate: 0 calc((1 - clamp(0, (var(--p, 1) - 0.4) / 0.3, 1)) * -3rem);
-    opacity: clamp(0, (var(--p, 1) - 0.4) / 0.3, 1);
-  }
-  .quick-zoom__title {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: #fff8ec; /* warm white over the photo, both themes */
-    font-size: clamp(2.5rem, 9vw, 8.5rem);
-    line-height: 0.88;
-    text-align: center;
-    text-transform: uppercase;
-    pointer-events: none;
-    opacity: clamp(0, 1 - var(--p, 1) / 0.22, 1);
-    scale: calc(1 + var(--p, 1) * 0.6);
-  }
-
-  .cta-stove {
-    height: 220svh;
-  }
-  .cta-stove__stage {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    overflow: clip;
-    padding-block: 4.75rem 1.5rem;
-  }
-  .cta-stove__line > span {
-    translate: 0 calc((1 - clamp(0, (var(--p, 1) - 0.3 - var(--l, 0) * 0.1) / 0.25, 1)) * 105%);
-  }
-  .cta-stove__foot {
-    translate: 0 calc((1 - clamp(0, (var(--p, 1) - 0.55) / 0.2, 1)) * 2rem);
-    opacity: clamp(0, (var(--p, 1) - 0.55) / 0.2, 1);
-  }
   .stove {
     --lit: clamp(0, (var(--p, 1) - 0.12) / 0.3, 1);
   }
@@ -2751,10 +2437,6 @@
   .about-col__track {
     animation: none;
   }
-  .trend-row__title,
-  .trend-row__arrow,
-  .trend-shot,
-  .trend-shot[data-on],
   .cuisine-card__photo img,
   .quick-tile img {
     transition-duration: 0.01ms;
@@ -3168,5 +2850,437 @@
   }
   a {
     text-decoration: none !important;
+  }
+}
+
+/* ---------- Home, second half (2026-12-24) ----------
+   Trending, Cuisines, Quick meals and Cook tonight. Each has its own motion and all of it runs on CSS scroll timelines
+   that only touch transform, translate, scale and opacity, so it keeps the screen's full rate whatever the scripts
+   do. The plain rules are the finished layout (reduced motion, older browsers); motion is added in the @supports block. */
+@layer components {
+  /* Off-screen sections rest (OffscreenRest sets each one's measured height). */
+  [data-rest] {
+    content-visibility: auto;
+  }
+  .home-title {
+    color: var(--headline);
+    font-size: clamp(2rem, 5.4vw, 5rem);
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
+
+  /* Trending: plain layout = a row to swipe. */
+  .turntable__stage {
+    padding-block: 5rem;
+  }
+  .turntable__title {
+    padding-inline: 1rem;
+    text-align: center;
+  }
+  .turntable__top {
+    display: none;
+  }
+  .turntable__wheel {
+    --w: min(70vw, 20rem);
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 2.5rem;
+    padding: 0 1.5rem 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .turntable__wheel > li {
+    flex: none;
+    width: var(--w);
+    scroll-snap-align: center;
+  }
+  .turntable__dish {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    text-align: center;
+  }
+  .turntable__plate {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 0.5rem solid #fff8ec; /* the plate's rim, warm white in both themes */
+    border-radius: 9999px;
+    transition: scale 0.5s var(--ease-out);
+  }
+  .turntable__name {
+    max-width: 86%;
+    margin-top: 0.75rem;
+    font-size: clamp(1.375rem, calc(var(--w) * 0.105), 2.75rem);
+    line-height: 1;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .turntable__dish:hover .turntable__plate {
+      scale: 1.04;
+    }
+  }
+
+  /* Cuisines: postcards, photo side up. */
+  .postcards__stage {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-height: 100svh;
+    padding-block: 5rem 2rem;
+  }
+  .postcards__grid {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: minmax(9rem, 1fr);
+    gap: 0.75rem;
+  }
+  @media (width >= 64rem) {
+    .postcards__grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-auto-rows: minmax(14rem, 1fr);
+      gap: 1rem;
+    }
+  }
+  .postcard {
+    perspective: 60rem;
+  }
+  .postcard__turn {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .postcard__face {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+  }
+  .postcard__back {
+    display: none;
+    flex-direction: column;
+    gap: 0.75rem;
+    overflow: hidden;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff8ec; /* card stock, both themes */
+    color: #00522d;
+  }
+  .postcard__stamp {
+    display: grid;
+    align-self: flex-end;
+    width: clamp(2rem, 3.4vw, 3.25rem);
+    aspect-ratio: 5 / 6;
+    border: 2px dashed currentColor;
+    font-size: clamp(1rem, 1.8vw, 1.75rem);
+    place-items: center;
+  }
+
+  /* Quick meals: the timer at 30, all dishes in place. */
+  .timer .section-art {
+    --art-ink: 24%; /* fainter: the text and the dial stand on it */
+  }
+  .timer__stage {
+    display: grid;
+    align-content: center;
+    gap: 1.25rem;
+    min-height: 100svh;
+    padding-block: 5rem 1.5rem;
+  }
+  .timer__head {
+    display: grid;
+    grid-template-columns: 1fr 7.5rem;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+  .timer__text {
+    grid-column: 1 / -1;
+  }
+  .timer__grid {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(9rem, 1fr);
+    gap: 0.75rem;
+  }
+  .timer__slot {
+    position: relative;
+    border-radius: var(--radius);
+    outline: 2px dashed color-mix(in srgb, currentColor 30%, transparent);
+    outline-offset: -2px;
+  }
+  .timer__tile {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  @media (width >= 64rem) {
+    .timer__stage {
+      grid-template-columns: 0.8fr 1.2fr;
+      align-content: stretch;
+      gap: 3.5rem;
+    }
+    .timer__head {
+      grid-template-columns: 1fr;
+      align-content: center;
+      justify-items: start;
+      gap: 1.75rem;
+    }
+    .timer__grid {
+      gap: 1rem;
+    }
+  }
+  .dial {
+    position: relative;
+    width: 100%;
+    max-width: min(20rem, 38svh);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: #fff8ec; /* the enamel face, both themes */
+    color: #00522d;
+    box-shadow: 0 0 0 4px var(--headline);
+  }
+  .dial__window {
+    position: absolute;
+    inset: 0 0 0 50%;
+    overflow: hidden;
+  }
+  /* The left half of a disc the size of the dial: turned by half a turn it fills the window from the top. */
+  .dial__sector {
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 200%;
+    height: 100%;
+    background: linear-gradient(90deg, #f4b942 50%, transparent 50%);
+    transform: rotate(180deg);
+  }
+  .dial__face {
+    position: absolute;
+    inset: 0;
+    stroke: currentColor;
+  }
+  .dial__face text {
+    fill: currentColor;
+    stroke: none;
+    font-size: 20px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+  .dial__hand {
+    position: absolute;
+    bottom: 50%;
+    left: calc(50% - 2px);
+    width: 4px;
+    height: 40%;
+    border-radius: 4px;
+    background: #c2321b;
+    transform: rotate(180deg);
+    transform-origin: 50% 100%;
+  }
+  .dial__knob {
+    position: absolute;
+    inset: 43%;
+    border-radius: 9999px;
+    background: #c2321b;
+  }
+
+  /* Cook tonight. */
+  .tonight {
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    overflow-x: clip;
+    padding-block: 5rem 1.5rem;
+  }
+  .tonight__title {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 0.25em;
+    color: inherit;
+    font-size: clamp(3rem, 10.5vw, 11rem);
+    line-height: 0.86;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .tonight__word {
+    display: block;
+  }
+  .tonight__stove {
+    width: min(92vw, 80svh, 52rem);
+  }
+  .tonight__stove .stove-3d {
+    max-height: 44svh;
+  }
+  .tonight__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem 2.5rem;
+  }
+}
+
+@keyframes wp-table-turn {
+  to {
+    transform: rotate(calc((var(--n) - 1) * var(--step) * -1));
+  }
+}
+@keyframes wp-postcard {
+  from {
+    transform: translateY(2.5rem) rotateX(14deg) rotateY(-180deg);
+  }
+}
+@keyframes wp-dial {
+  from {
+    transform: rotate(0deg);
+  }
+}
+@keyframes wp-dish-lands {
+  from {
+    transform: translateY(70svh) rotate(var(--lean));
+  }
+}
+@keyframes wp-slide-left {
+  from {
+    transform: translateX(-70vw);
+  }
+}
+@keyframes wp-slide-right {
+  from {
+    transform: translateX(70vw);
+  }
+}
+@keyframes wp-stove-up {
+  from {
+    transform: translateY(12rem) scale(0.8);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Trending: the plates stand on the rim of a round table --r in radius whose centre is far below the screen. */
+    .turntable {
+      --w: min(44svh, 78vw);
+      --r: calc(var(--w) * 3.1);
+      --step: 21deg;
+      --cy: max(calc(6.5rem + clamp(2rem, 5.4vw, 5rem) + var(--w) / 2), 45svh);
+      height: 340svh;
+      view-timeline: --turntable block;
+    }
+    .turntable__stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: clip;
+      padding-block: 5.25rem 0;
+    }
+    .turntable__top {
+      position: absolute;
+      top: var(--cy);
+      left: calc(50% - var(--r));
+      display: block;
+      width: calc(var(--r) * 2);
+      height: calc(var(--r) * 2);
+      border-radius: 9999px;
+      background: #00522d; /* forest table; its lighter twin on the dark site's forest canvas */
+      box-shadow: inset 0 0 0 0.75rem #f4b942;
+    }
+    .dark .turntable__top {
+      background: #0b6b40;
+    }
+    .turntable__wheel {
+      position: absolute;
+      top: calc(var(--cy) + var(--r));
+      left: 50%;
+      display: block;
+      width: 0;
+      height: 0;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+      color: #fff8ec;
+      will-change: transform;
+      animation: wp-table-turn linear both;
+      animation-timeline: --turntable;
+      animation-range: contain 0% contain 100%;
+    }
+    .turntable__wheel > li {
+      position: absolute;
+      top: calc(var(--r) * -1 - var(--w) / 2);
+      left: calc(var(--w) / -2);
+      transform: rotate(calc(var(--k) * var(--step)));
+      transform-origin: 50% calc(var(--r) + var(--w) / 2);
+    }
+
+    .postcards {
+      view-timeline: --postcards block;
+    }
+    .postcard__turn {
+      transform-style: preserve-3d;
+      animation: wp-postcard var(--ease-out) both;
+      animation-timeline: --postcards;
+      animation-range: cover calc(29% + var(--k) * 1.4%) cover calc(42% + var(--k) * 1.4%);
+    }
+    .postcard__face {
+      backface-visibility: hidden;
+    }
+    .postcard__back {
+      display: flex;
+      transform: rotateY(180deg);
+    }
+
+    .timer {
+      height: 260svh;
+      view-timeline: --timer block;
+    }
+    .timer__stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      min-height: 0;
+      overflow: clip;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .dial__sector,
+    .dial__hand {
+      animation: wp-dial linear both;
+      animation-timeline: --timer;
+      animation-range: contain 5% contain 85%;
+    }
+    .timer__tile {
+      animation: wp-dish-lands var(--ease-out) both;
+      animation-timeline: --timer;
+      animation-range: contain var(--from) contain var(--at);
+    }
+    @media (width >= 64rem) {
+      .timer__stage {
+        grid-template-rows: minmax(0, 1fr);
+      }
+    }
+
+    .tonight {
+      view-timeline: --tonight block;
+    }
+    .tonight__word,
+    .tonight__stove {
+      animation: wp-slide-left var(--ease-out) both;
+      animation-timeline: --tonight;
+      animation-range: entry 15% entry 95%;
+    }
+    .tonight__word--right {
+      animation-name: wp-slide-right;
+    }
+    .tonight__stove {
+      animation-name: wp-stove-up;
+    }
   }
 }

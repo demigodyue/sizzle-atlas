@@ -14,7 +14,7 @@ export function SectionArt({ offset = 0 }: { offset?: number }) {
     <div
       aria-hidden
       className="section-art"
-      style={{ "--art-lines": `url("${BASE}/art/lines.webp")`, "--art-y": `${-offset}px` } as CSSProperties}
+      style={{ "--art-lines": `url("${BASE}/art/lines.avif")`, "--art-lines-sm": `url("${BASE}/art/lines-sm.avif")`, "--art-y": `${-offset}px` } as CSSProperties}
     />
   );
 }

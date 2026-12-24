@@ -242,15 +242,33 @@ export const smooth = (a: number, b: number, v: number) => {
 };
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Runs `frame(dt, t)` on animation frames while the canvas is on screen and the tab is visible. */
-export function loop(canvas: HTMLCanvasElement, frame: (dt: number, t: number) => void) {
+/**
+ * Runs `frame(dt, t)` on animation frames while the canvas is on screen and the tab is visible, at most ~120 times a
+ * second. When frames come late compared with what the screen can do, the picture is drawn at a lower resolution
+ * (step by step, never below 1×), so a weaker graphics chip stays smooth instead of sharp.
+ */
+export function loop(canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer, frame: (dt: number, t: number) => void) {
+  let gaps: number[] = [];
+  const adapt = (gap: number) => {
+    gaps.push(gap);
+    if (gaps.length < 45) return;
+    const sorted = gaps.sort((a, b) => a - b);
+    const typical = sorted[30];
+    const best = sorted[4];
+    gaps = [];
+    const ratio = renderer.getPixelRatio();
+    if (ratio > 1 && (typical > 22 || (typical > 9 && typical > best * 1.4))) renderer.setPixelRatio(Math.max(1, ratio * 0.8));
+  };
   let raf = 0;
   let last = performance.now();
   let t = 0;
   let onScreen = true;
   const tick = (now: number) => {
     raf = 0;
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const gap = now - last;
+    if (gap < 5) return schedule(); // 240 Hz screens: every other frame
+    adapt(gap);
+    const dt = Math.min(0.05, gap / 1000);
     last = now;
     t += dt;
     frame(dt, t);
@@ -275,6 +293,23 @@ export function loop(canvas: HTMLCanvasElement, frame: (dt: number, t: number) =
     cancelAnimationFrame(raf);
     io.disconnect();
     document.removeEventListener("visibilitychange", onVis);
+  };
+}
+
+/**
+ * Compiles the scene's shaders in the background, then runs `go`. Compiled on the first frame instead, they freeze the
+ * page for a moment. Returns a function that cancels.
+ */
+export function whenCompiled(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, go: () => () => void) {
+  let stop: (() => void) | undefined;
+  let gone = false;
+  const start = () => {
+    if (!gone) stop = go();
+  };
+  renderer.compileAsync(scene, camera).then(start, start);
+  return () => {
+    gone = true;
+    stop?.();
   };
 }
 

@@ -18,7 +18,8 @@ export function PageArt() {
       style={
         {
           "--art-blobs": `url("${BASE}/art/blobs.svg")`,
-          "--art-lines": `url("${BASE}/art/lines.webp")`,
+          "--art-lines": `url("${BASE}/art/lines.avif")`,
+          "--art-lines-sm": `url("${BASE}/art/lines-sm.avif")`,
           "--art-grain": `url("${BASE}/art/grain.svg")`,
         } as CSSProperties
       }

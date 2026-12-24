@@ -280,6 +280,20 @@ tests/unit, tests/e2e    Vitest and Playwright
   `Cursor` label over `[data-cursor="…"]` (text = attribute value; ≥768px, fine pointers).
 - Nav: pills hide upward on scroll down (desktop), slide in from the right via the plus (≤991px); 10px direction threshold.
 - Tabs (TrendingDishes): Flip pill 0.5s; text/photo swap 0.65s on "slush"; auto-advance to tab 2 at "center 75%".
+- **Home from Trending down (2026-12-24, current; replaces the Trending, Cuisines, Quick meals and CTA notes below)**: the
+  user found the site laggy and asked for new design and animations from Trending on, with nothing above it changed and no
+  content removed. (A shorter home page without the intro and jar was tried the same day and rejected: keep them.)
+  - Trending: a turning table, 8 dishes (`.turntable`, trending-panel.tsx); one wheel element is rotated.
+  - Cuisines: postcards, country on the back, that turn over (`.postcards`). Not pinned.
+  - Quick meals: a kitchen timer sweeps 0 → 30 and each dish lands at its real minute (`.timer`).
+  - Cook tonight: the two words slide in from the sides, the stove rises (`.tonight`); the flame still follows --p.
+  All on CSS scroll timelines (view-timeline on the section), transform only; the CSS outside `@supports` is the finished state.
+- **Speed rules (2026-12-24)**: measured in Chromium at 2× on an RTX 4070, uncapped, the slowest section went 110 → 259 fps.
+  Chromium crashes when a view transition captures a resting section, so every `startViewTransition` must call `keepAwake()`
+  (lib/rest.ts) first. What did it: `OffscreenRest` (components/motion/offscreen-rest.tsx) gives tall sections `content-visibility: auto` with
+  their measured height; before, every loop on the page ran all the time. 3D scenes compile their shaders first
+  (`whenCompiled`), draw at most ~120 times a second and lower their resolution when frames are late (kit.ts `loop`).
+  The cursor label's loop stops when it has caught up. New motion: transform/opacity on CSS timelines, never a per-frame script.
 - Home from the About section down (2026-10-20): AboutPanel, TrendingPanel, CuisinePanel, QuickPanel, CtaPanel
   (components/sections/home-panels.tsx, trending-panel.tsx, cuisine-panel.tsx, quick-panel.tsx). About: "A kitchen atlas" headline, short ScrubWords pitch,
   CountUp stats (dishes, cuisines, avg. hours), button, and three endlessly running photo columns (.about-cols; middle
@@ -316,10 +330,10 @@ tests/unit, tests/e2e    Vitest and Playwright
   top to bottom", drawings our own): PageArt (components/page-art.tsx) is the first child of <body> (relative,
   isolate), absolute behind everything at z -1. It paints one 1440 × 3600 tile repeating down the page: public/art/
   blobs.svg (palette blobs + paprika brush strokes) under public/art/grain.svg (faint feTurbulence paper fibres),
-  both on ::before (40% in dark mode), and public/art/lines.webp — real engravings, not drawn by us: the user
+  both on ::before (40% in dark mode), and public/art/lines.avif (and lines-sm.avif for phones) — real engravings, not drawn by us: the user
   rejected hand-coded SVG drawings ("not aligned properly", "realistic ones"). They are public-domain Pearson Scott
   Foresman line art from Wikimedia Commons (PD-ScottForesman), kept cleaned in scripts/art-src/*.ink.png (ink only,
-  trimmed, ≤900px) and composed by scripts/make-page-art.mjs into a 2× 2880 × 7200 tile (webp, ~0.7 MB) down the outer
+  trimmed, ≤900px) and composed by scripts/make-page-art.mjs into a 2× 2880 × 7200 tile (avif, ~0.4 MB) down the outer
   bands. Used as a mask on ::after filled with 44% of --foreground, so it follows the theme. Coloured sections get the
   same engravings via SectionArt (components/section-art.tsx; the section is `relative isolate`, the layer z -1):
   the intro panel (z 0 over its slats), About, Cuisines, Quick meals, Cook tonight, the hero's widget wall, the recipe

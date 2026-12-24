@@ -9,10 +9,8 @@ import { SectionArt } from "@/components/section-art";
 import { Stove3D } from "@/components/sections/stove-3d";
 import type { RecipeCard } from "@/db/queries/recipes";
 
-// The home page from the About section down. After About every section moves its own way with the scroll:
-// Trending slides its headline sideways (trending-panel.tsx), Cuisines deals a card stack out into a grid
-// (cuisine-panel.tsx), Quick meals zooms a full-screen photo down into a grid (quick-panel.tsx), and the call to
-// action turns on an illustrated stove (stove-scene.tsx).
+// About, and the closing call to action. Between them: Trending (trending-panel.tsx, a turning table), Cuisines
+// (cuisine-panel.tsx, postcards that turn over) and Quick meals (quick-panel.tsx, a kitchen timer).
 
 /**
  * About: the pitch and three numbers on the left (they count up as the panel arrives); on the right, three tall
@@ -112,59 +110,43 @@ export function AboutPanel({ recipes, cuisineCount }: { recipes: RecipeCard[]; c
 }
 
 /**
- * The closing call to action: the panel pins, and scrolling turns on the stove — the knob turns, the flame grows
- * under the pan and the cooking starts (StoveScene) — while "Cook tonight" rises line by line out of a mask and the
- * line and button follow. Scrubbed by --p. Reduced motion / no JS: the finished panel with the stove lit.
+ * The closing call to action: as the panel arrives "Cook" slides in from the left and "tonight" from the right, the
+ * stove rises between them and its flame comes up (Stove3D reads --p). The words and the stove move on CSS scroll
+ * timelines ("Cook tonight" in globals.css). Reduced motion / no scroll timelines: the finished panel, stove lit.
  */
 export function CtaPanel() {
   return (
     <section
       aria-labelledby="cta-title"
       data-progress
-      data-progress-start="top top"
-      data-progress-end="bottom bottom"
-      className="cta-stove bg-headline text-background relative isolate"
+      data-progress-start="top 70%"
+      data-progress-end="top 5%"
+      className="tonight bg-headline text-background relative isolate"
     >
       <SectionArt offset={600} />
-      <div className="cta-stove__stage container-page">
-        <div className="label-caps flex justify-between border-b border-current pb-3">
-          <span>
-            <T en="04 · Tonight" ja="04 · 今夜" />
-          </span>
-          <span>
-            <T en="Pick a dish" ja="一品を選ぶ" />
-          </span>
-        </div>
-        <div className="cta-stove__body">
-          <div>
-            <h2 id="cta-title" className="cta-stove__title font-display">
-              <span className="cta-stove__line" style={{ "--l": 0 } as CSSProperties}>
-                <span>
-                  <T en="Cook" ja="今夜は" />
-                </span>
-              </span>
-              <span className="cta-stove__line" style={{ "--l": 1 } as CSSProperties}>
-                <span>
-                  <T en="tonight" ja="料理しよう" />
-                </span>
-              </span>
-            </h2>
-            <div className="cta-stove__foot mt-6 flex flex-col items-start gap-5">
-              <p className="max-w-sm text-[0.9375rem] leading-relaxed">
-                <T
-                  en="Real ingredients, honest timings and a step-by-step Cook Mode that keeps your screen awake."
-                  ja="本物の材料、正確な時間、そして画面を消さずに一歩ずつ進める「クックモード」。"
-                />
-              </p>
-              <Link href="/recipes" data-accent="yellow" className={flipClass()}>
-                <FlipFace>
-                  <T en="Browse recipes" ja="レシピを見る" />
-                </FlipFace>
-              </Link>
-            </div>
-          </div>
-          <Stove3D />
-        </div>
+      <h2 id="cta-title" className="tonight__title font-display">
+        <span className="tonight__word">
+          <T en="Cook" ja="今夜は" />
+        </span>{" "}
+        <span className="tonight__word tonight__word--right">
+          <T en="tonight" ja="料理しよう" />
+        </span>
+      </h2>
+      <div className="tonight__stove">
+        <Stove3D />
+      </div>
+      <div className="tonight__foot container-page">
+        <p className="max-w-md leading-relaxed">
+          <T
+            en="Real ingredients, honest timings and a step-by-step Cook Mode that keeps your screen awake."
+            ja="本物の材料、正確な時間、そして画面を消さずに一歩ずつ進める「クックモード」。"
+          />
+        </p>
+        <Link href="/recipes" data-accent="yellow" className={flipClass()}>
+          <FlipFace>
+            <T en="Browse recipes" ja="レシピを見る" />
+          </FlipFace>
+        </Link>
       </div>
     </section>
   );

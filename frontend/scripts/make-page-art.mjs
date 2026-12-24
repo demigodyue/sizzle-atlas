@@ -1,5 +1,5 @@
 // Generates the site's background artwork (public/art/):
-//   lines.webp — one tall 1440 × 3600 tile (drawn at 2× for sharp screens) of real engraved food illustrations,
+//   lines.avif — one tall 1440 × 3600 tile (drawn at 2× for sharp screens) of real engraved food illustrations,
 //                used as a CSS mask so the ink colour comes from the theme / the section it sits in
 //   blobs.svg  — soft organic colour shapes in the site palette (same tile size), a plain background image
 //   grain.svg  — a faint paper-fibre texture laid over the canvas
@@ -82,7 +82,9 @@ const tile = await sharp({ create: { width: W * X, height: H * X, channels: 4, b
   .composite(layers)
   .webp({ quality: 92, alphaQuality: 92, effort: 4 })
   .toBuffer();
-await sharp(tile).webp({ quality: 70, alphaQuality: 70, effort: 6 }).toFile(join(out, "lines.webp"));
+await sharp(tile).avif({ quality: 34, effort: 6 }).toFile(join(out, "lines.avif"));
+// Phones show the whole tile at screen width, so a third of the pixels is plenty (and a sixth of the memory).
+await sharp(tile).resize({ width: 1170 }).avif({ quality: 40, effort: 6 }).toFile(join(out, "lines-sm.avif"));
 
 // ---- 3. Colour blobs (kept off the top and bottom edges so the tile repeats cleanly) ----
 const blobs = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
@@ -106,4 +108,4 @@ const grain = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" 
 </svg>
 `;
 writeFileSync(join(out, "grain.svg"), grain);
-console.log("wrote lines.webp, blobs.svg and grain.svg to", out);
+console.log("wrote lines.avif, lines-sm.avif, blobs.svg and grain.svg to", out);

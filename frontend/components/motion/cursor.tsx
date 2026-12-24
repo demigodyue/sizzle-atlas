@@ -40,7 +40,9 @@ export function Cursor() {
     const tick = () => {
       const t = now();
       el.style.transform = `translate3d(${value(x, t)}px, ${value(y, t)}px, 0) translate(${value(xp, t)}%, ${value(yp, t)}%)`;
-      frame = requestAnimationFrame(tick);
+      // Rest once the pill has caught up: an endless loop would keep the whole page rendering for nothing.
+      const moving = [x, y, xp, yp].some((w) => t - w.start < w.dur);
+      frame = moving ? requestAnimationFrame(tick) : 0;
     };
 
     const move = (e: PointerEvent) => {
@@ -54,6 +56,7 @@ export function Cursor() {
       const toYp = nearBottom ? -120 : 50;
       if (toXp !== xp.to) xp = tween(value(xp, t), toXp, 900);
       if (toYp !== yp.to) yp = tween(value(yp, t), toYp, 900);
+      if (!frame) frame = requestAnimationFrame(tick);
     };
 
     const over = (e: PointerEvent) => {

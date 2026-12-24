@@ -34,8 +34,7 @@ export function Stove3D() {
             if (gone || !kit.webglAvailable()) return;
             const { startStove } = await import("@/lib/three/stove");
             if (gone) return;
-            stop = startStove(canvas, getLit, still);
-            el.dataset.three = "";
+            stop = startStove(canvas, getLit, still, () => (el.dataset.three = ""));
           })
           .catch(() => {});
       },

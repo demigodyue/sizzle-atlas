@@ -314,8 +314,11 @@ export function IntroCurtain() {
           if (gone || !kit.webglAvailable()) return;
           const { startIntroPot } = await import("@/lib/three/intro-pot");
           if (gone) return;
-          stop3d = startIntroPot(canvas, () => parseFloat(el.style.getPropertyValue("--q")) || 0);
-          el.dataset.three = "";
+          stop3d = startIntroPot(
+            canvas,
+            () => parseFloat(el.style.getPropertyValue("--q")) || 0,
+            () => (el.dataset.three = ""),
+          );
         })
         .catch(() => {});
     }

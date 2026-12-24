@@ -1,113 +1,84 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useRef, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { Minutes, T } from "@/components/i18n";
 import { LImage } from "@/components/i18n-image";
 import { TextLinkLine } from "@/components/motion/flip-face";
 import { SectionArt } from "@/components/section-art";
 import type { RecipeCard } from "@/db/queries/recipes";
 
+const LIMIT = 30;
+
+/** A kitchen timer. The coloured sector and the hand are plain elements turned by the scroll; the face is a drawing. */
+function Dial() {
+  return (
+    <div aria-hidden className="dial">
+      <span className="dial__window">
+        <span className="dial__sector" />
+      </span>
+      <svg viewBox="0 0 200 200" className="dial__face">
+        {Array.from({ length: 60 }, (_, i) => (
+          <line key={i} x1="100" x2="100" y1="8" y2={i % 5 ? 13 : 20} strokeWidth={i % 5 ? 1.2 : 3} transform={`rotate(${i * 6} 100 100)`} />
+        ))}
+        {[0, 15, 30, 45].map((m) => {
+          const a = (m / 60) * Math.PI * 2;
+          return (
+            <text key={m} x={(100 + Math.sin(a) * 64).toFixed(1)} y={(100 - Math.cos(a) * 64 + 7).toFixed(1)}>
+              {m}
+            </text>
+          );
+        })}
+      </svg>
+      <span className="dial__hand" />
+      <span className="dial__knob" />
+    </div>
+  );
+}
+
 /**
- * Quick meals as a zoom-out: the section pins, and its first dish arrives as a full-screen photo under a giant
- * "30 minutes". Scrolling shrinks that photo down into its slot in a row of four (uniform scale, so it never
- * distorts), the headline fades, the other three dishes rise in beside it and the heading slides up. All scrubbed by
- * ScrollMotion's --p; the hero tile's start (offset and scale to cover the stage) is measured here. Reduced motion /
- * no JS: a normal section showing the finished grid.
+ * Quick meals against the clock: the section pins, scrolling runs a kitchen timer from 0 to 30 minutes, and each dish
+ * lands in its place at the minute it would be ready. CSS scroll timelines only ("Quick meals" in globals.css).
+ * Reduced motion, or no scroll timelines: the timer at 30 and all dishes in place.
  */
 export function QuickPanel({ recipes }: { recipes: RecipeCard[] }) {
-  const stage = useRef<HTMLDivElement>(null);
-  const slot = useRef<HTMLLIElement>(null);
   const tiles = recipes.slice(0, 4);
-
-  useEffect(() => {
-    const s = stage.current;
-    const t = slot.current;
-    if (!s || !t) return;
-    const measure = () => {
-      const a = s.getBoundingClientRect();
-      const b = t.getBoundingClientRect();
-      if (!b.width || !b.height) return;
-      s.style.setProperty("--dx", `${(a.left + a.width / 2 - (b.left + b.width / 2)).toFixed(1)}px`);
-      s.style.setProperty("--dy", `${(a.top + a.height / 2 - (b.top + b.height / 2)).toFixed(1)}px`);
-      s.style.setProperty("--s", Math.max(a.width / b.width, a.height / b.height).toFixed(4));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(s);
-    return () => ro.disconnect();
-  }, []);
+  // When each dish lands, in % of the pinned scroll: the timer runs from 5% to 85%; dishes of equal time follow each other.
+  const landsAt = (i: number) => {
+    const ties = tiles.slice(0, i).filter((r) => r.totalMinutes === tiles[i].totalMinutes).length;
+    return Math.round(5 + (tiles[i].totalMinutes / LIMIT) * 80 + ties * 5);
+  };
 
   return (
-    <section
-      aria-labelledby="quick-title"
-      data-progress
-      data-progress-start="top top"
-      data-progress-end="bottom bottom"
-      className="quick-zoom bg-card text-card-foreground relative isolate"
-    >
+    <section aria-labelledby="quick-title" className="timer bg-card text-card-foreground relative isolate">
       <SectionArt offset={2400} />
-      <div ref={stage} className="quick-zoom__stage">
-        <div className="container-page quick-zoom__head">
-          <div className="label-caps text-muted-foreground flex justify-between border-b pb-3">
-            <span>
-              <T en="03 · Weeknights" ja="03 · 平日の夜" />
-            </span>
-            <span>
-              <T en="Under 30 min" ja="30分以内" />
-            </span>
-          </div>
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
-            <h2 id="quick-title" className="text-display">
+      <div className="timer__stage container-page">
+        <div className="timer__head">
+          <h2 id="quick-title" className="home-title">
+            <T en="Dinner in 30 minutes" ja="30分で晩ごはん" />
+          </h2>
+          <Dial />
+          <div className="timer__text">
+            <p className="text-muted-foreground max-w-sm text-[0.9375rem] leading-relaxed">
               <T
-                en={
-                  <>
-                    Quick <em>meals</em>
-                  </>
-                }
-                ja={
-                  <>
-                    <em>時短</em>ごはん
-                  </>
-                }
+                en="Weeknight dinners under 30 minutes, start to finish, prep included."
+                ja="下ごしらえも含めて、最初から最後まで30分以内の平日ディナー。"
               />
-            </h2>
-            <div className="max-w-sm pb-2">
-              <p className="text-muted-foreground text-[0.9375rem] leading-relaxed">
-                <T
-                  en="Weeknight dinners under 30 minutes, start to finish — prep included."
-                  ja="下ごしらえも含めて、最初から最後まで30分以内の平日ディナー。"
-                />
-              </p>
-              <Link href="/recipes?time=under-30" className="text-link mt-2 py-2 text-sm">
-                <T en="See all quick meals" ja="時短ごはんをすべて見る" />
-                <TextLinkLine />
-              </Link>
-            </div>
+            </p>
+            <Link href="/recipes?time=under-30" className="text-link mt-1 py-2 text-sm">
+              <T en="See all quick meals" ja="時短ごはんをすべて見る" />
+              <TextLinkLine />
+            </Link>
           </div>
         </div>
-
-        <ul className="container-page quick-zoom__grid">
+        <ul className="timer__grid">
           {tiles.map((r, i) => (
-            <li key={r.slug} ref={i === 0 ? slot : undefined} className="quick-zoom__slot" style={{ "--k": i } as CSSProperties}>
-              <Link
-                href={`/recipes/${r.slug}`}
-                data-cursor="View recipe"
-                className={`quick-tile group ${i === 0 ? "quick-zoom__hero" : "quick-zoom__rest"}`}
-              >
-                <LImage
-                  src={r.image}
-                  alt={r.imageAlt}
-                  altJa={r.ja.imageAlt}
-                  fill
-                  sizes={i === 0 ? "100vw" : "(min-width: 1024px) 24vw, 46vw"}
-                  className="object-cover"
-                />
-                <span className="quick-zoom__pill bg-card text-card-foreground absolute inset-x-2 bottom-2 flex flex-col items-start gap-0.5 rounded-xl px-3 py-1.5 sm:inset-x-3 sm:bottom-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:rounded-full sm:px-3.5">
-                  <span className="font-display line-clamp-2 text-sm leading-tight uppercase sm:line-clamp-1">
+            <li key={r.slug} className="timer__slot" style={{ "--at": `${landsAt(i)}%`, "--from": `${landsAt(i) - 22}%`, "--lean": `${[-9, 7, 8, -7][i]}deg` } as CSSProperties}>
+              <Link href={`/recipes/${r.slug}`} data-cursor="View recipe" className="quick-tile timer__tile">
+                <LImage src={r.image} alt={r.imageAlt} altJa={r.ja.imageAlt} fill sizes="(min-width: 1024px) 30vw, 46vw" className="object-cover" />
+                <span className="bg-card text-card-foreground absolute inset-x-2 bottom-2 flex flex-col items-start gap-0.5 rounded-xl px-3 py-1.5 sm:inset-x-3 sm:bottom-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                  <span className="font-display line-clamp-2 text-sm leading-tight uppercase">
                     <T en={r.title} ja={r.ja.title} />
                   </span>
-                  <span className="label-caps shrink-0 text-[0.6875rem]">
+                  <span className="shrink-0 text-xs font-medium">
                     <Minutes m={r.totalMinutes} />
                   </span>
                 </span>
@@ -115,23 +86,6 @@ export function QuickPanel({ recipes }: { recipes: RecipeCard[] }) {
             </li>
           ))}
         </ul>
-
-        <p aria-hidden className="quick-zoom__title font-display">
-          <T
-            en={
-              <>
-                <span>Dinner in</span>
-                <span>30 minutes</span>
-              </>
-            }
-            ja={
-              <>
-                <span>30分で</span>
-                <span>晩ごはん</span>
-              </>
-            }
-          />
-        </p>
       </div>
     </section>
   );
