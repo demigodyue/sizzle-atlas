@@ -10,9 +10,18 @@ servings scaler, ingredient checklist and a step-by-step Cook Mode, save favorit
 Favorites and ratings are kept in the visitor's browser (localStorage) — the site is a static export with no
 server, opened with VS Code Live Server.
 
+## Where things are (own repo since 2026-12-24, before that `Programming/cooking/world-plate`)
+- `frontend/` the Next.js site, `backend/` firestore.rules + emulators, `database/` SQLite schema, migrations, recipes.
+  npm workspaces: one `package-lock.json` at the top; run every command in the top folder. `backend/` has its own lock.
+- Unless a path below starts with one of those folders, it is inside `frontend/` (`app/`, `components/`, `lib/`, `scripts/`).
+  Imports stay `@/db/…` and `@/data/…`; tsconfig maps them to `../database`.
+- Branches and releases: CONTRIBUTING.md. Never commit straight to develop, test, release or main.
+- Containers: `compose.yaml`. They use the `demo-sizzle-atlas` emulators, never the real Firebase. The switch is
+  `NEXT_PUBLIC_FIREBASE_EMULATORS` (`lib/emulators.ts`); the live build must contain none of it (release.yml checks).
+
 ## Skills — check before every task
 Before starting any task, list the installed skills (this project's `.claude/skills`, `~/.claude/skills`,
-`../../.claude/skills` relative to this repo's parent `Programming/`, and plugin skills) and read the SKILL.md of any skill
+`../../.claude/skills` if present, and plugin skills) and read the SKILL.md of any skill
 that matches the task. If a skill conflicts with the brief, ask the user before choosing.
 
 Skills used on this project:
@@ -104,8 +113,8 @@ security review uses `security-review`.
   named `cn`. After any install, check that `cn` is imported from `@/lib/utils`.
 - On Windows (OneDrive path), Node/Playwright scripts need Windows-style paths (`C:/...`), not Git Bash `/c/...`.
 - **Static export for Live Server** (`output: "export"`, `trailingSlash: true`): `npm run build` writes `out/` and
-  `scripts/copy-site.mjs` copies it to `../site`; `../index.html` (in `cooking/`) redirects there, so the site opens
-  with VS Code Live Server — no Node server or port. `basePath` defaults to `/Programming/cooking/site` (Live Server
+  `scripts/copy-site.mjs` copies it to the top `site/` (git-ignored); the top `index.html` redirects there, so the site opens
+  with VS Code Live Server — no Node server or port. `basePath` defaults to `/sizzle-atlas/site` (Live Server
   root = the `GitHub` folder); override with `BASE_PATH`. `npm run dev` still serves at `/`.
   The copy script also flattens Next 16's nested segment-prefetch files (`__next.x/y/__PAGE__.txt` →
   `__next.x.y.__PAGE__.txt`) — without that, client navigations 404 and fall back to full page loads.
@@ -119,7 +128,7 @@ security review uses `security-review`.
   the browser language). Attributes CSS can't swap (aria-label, alt, title) use `useT()` from `lib/lang.ts` in
   client components, and `LImage` for alt text. `SlantText`/`ScrubWords`/`SlideBand` take a `ja` prop; Japanese copy
   marks phrase breaks with "|" (no spaces), and ScrollMotion only scrubs the shown language's words. Recipe and
-  cuisine Japanese lives in `data/recipes.ja.ts` / `data/cuisines.ja.ts`, keyed by slug, with ingredients and steps
+  cuisine Japanese lives in `database/data/recipes.ja.ts` / `cuisines.ja.ts`, keyed by slug, with ingredients and steps
   lined up **by position** with the English seed (`tests/unit/i18n-data.test.ts` checks counts and section names).
   A new recipe needs its Japanese edition too. Japanese copy style (reviewed 2026-10-22 against Japanese sources):
   asides go in （）, never ——; Korean names follow Japanese usage (마복림 → マ・ボンリム); "Cuisines" is 各国料理, "kitchens"
@@ -132,7 +141,7 @@ security review uses `security-review`.
   loaded on /account, on form submit, or when the `wp:signed-in` hint says this browser was signed in last time.
   While signed in, the localStorage favourites are the account's: merged in at sign-in (`mergeFavorites`, guest list
   first), written back 500 ms after a change (not while the sign-in merge runs), cleared at sign-out. Config is
-  `NEXT_PUBLIC_FIREBASE_*` in `.env.local` (public by design); `firestore.rules` limits `users/{uid}` to its owner.
+  `NEXT_PUBLIC_FIREBASE_*` in `frontend/.env.local` (public by design); `backend/firestore.rules` limits `users/{uid}` to its owner.
   The E2E specs set localStorage `wp-account-demo=1` to use `demo-backend.ts` (localStorage, plaintext passwords,
   test-only). The account panels use enter-only keyed animations: an `AnimatePresence mode="wait"` exit can stall
   before Motion's lazy features load, leaving the panel blank.
@@ -171,14 +180,15 @@ security review uses `security-review`.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server on http://localhost:3000 (runs `db:setup` first) |
-| `npm run build` | Static export → `out/`, copied to `../site` for Live Server |
+| `npm run build` | Static export → `frontend/out/`, copied to `site/` for Live Server |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm test` | Vitest unit tests |
-| `npm run test:e2e` | Playwright E2E: static build at `/` with `db/e2e.db`, served by `scripts/serve-static.mjs` on 3200 |
-| `npm run db:generate` | Generate a Drizzle migration from `db/schema.ts` |
+| `npm run test:rules` / `test:containers` / `db:check` | Firestore rules; running containers; empty-database check |
+| `npm run test:e2e` | Playwright E2E: static build at `/` with `database/e2e.db`, served by `scripts/serve-static.mjs` on 3200 |
+| `npm run db:generate` | Generate a Drizzle migration from `database/schema.ts` |
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
-| `npm run db:seed` | Idempotent seed from `data/recipes.seed.ts` |
+| `npm run db:seed` | Idempotent seed from `database/data/recipes.seed.ts` |
 | `npm run db:setup` | migrate + seed (runs automatically before dev/build) |
 | `npm audit --omit=dev` | Production dependency audit: no high/critical allowed (dev-tooling advisories are tracked in README) |
 
@@ -196,8 +206,8 @@ components/motion/       Slush motion (PageSwing, ScrollMotion, SlantText, Headi
 components/recipe/       recipe-detail client widgets (kitchen, step icons, timers, Cook Mode)
 components/account/      account panel, header button, favorites note, boot
 components/i18n.tsx      <T>, Minutes, Difficulty (+ i18n-image.tsx LImage, lang-toggle.tsx)
-db/                      schema.ts, client.ts, migrations/, queries/, seed.ts
-data/                    recipes.seed.ts (source of truth for seed content), cuisines, *.ja.ts (Japanese editions)
+../database/             schema.ts, client.ts, migrations/, queries/, seed.ts
+../database/data/        recipes.seed.ts (source of truth for seed content), cuisines, *.ja.ts (Japanese editions)
 lib/                     pure helpers (scaling, validation, step-info), lang.ts, account/ (Firebase + demo backends, store)
 tests/unit, tests/e2e    Vitest and Playwright
 ```
@@ -362,15 +372,15 @@ tests/unit, tests/e2e    Vitest and Playwright
 - Hover motion gated behind `(hover: hover)`. Never `transition: all`. Animate transform/opacity (+ clip-path for the swing).
 
 ## Database rules
-- Schema in `db/schema.ts`; every change goes through `npm run db:generate` → committed migration in `db/migrations/`.
-- Seed is idempotent (upserts keyed by slug / natural keys). Content source: `data/recipes.seed.ts`.
-- Typed query functions live in `db/queries/`. No string-built SQL — Drizzle query builder or `sql` tagged templates only.
+- Schema in `database/schema.ts`; every change goes through `npm run db:generate` → committed migration in `database/migrations/`.
+- Seed is idempotent (upserts keyed by slug / natural keys). Content source: `database/data/recipes.seed.ts`.
+- Typed query functions live in `database/queries/`. No string-built SQL — Drizzle query builder or `sql` tagged templates only.
 - Favorites/ratings reference `session_id` (anonymous cookie). Keep `session_id` as the owner column so a `user_id` can be added later.
 
 ## Security rules
 - Validate all external input (query strings, localStorage, account documents) and drop invalid values rather than
   throwing: `cleanFavorites` / `cleanRatings` (lib/local-store.ts), `cleanShopping` (lib/shopping-list.ts).
-- Secrets only in `.env.local`; `.env.example` is committed; never hard-code keys. (Firebase web config is public by design.)
+- Secrets only in `frontend/.env.local`; `frontend/.env.example` is committed; never hard-code keys. (Firebase web config is public by design.)
 - CSP lives in lib/csp.ts. It is a `<meta>` in app/layout.tsx (production only), hoisted to the top of each page by
   scripts/copy-site.mjs, and a real header on AWS Amplify (scripts/build-aws.mjs writes customHttp.yml with CSP_HEADER,
   which adds frame-ancestors, plus HSTS etc.). Any new third-party origin (script, style, font, image, connect, frame)
@@ -382,11 +392,11 @@ tests/unit, tests/e2e    Vitest and Playwright
   They set data-three, which hides the SVG fallback; with data-three the intro opens with a circular mask from the
   centre instead of the SVG pot-mouth mask. Everything is procedural (no model/texture files). The intro's q easing
   is time-based so it opens as fast on slow devices.
-- Hosting: AWS Amplify, manual deploys (`npm run build:aws -- <https address>` → world-plate-aws.zip). Not Amplify's Git
-  builds: they support Next.js 12–15 only. `npm run build` still writes ../site for Live Server.
+- Hosting: AWS Amplify, manual deploys (`npm run build:aws -- <https address>` → sizzle-atlas-aws.zip). Not Amplify's Git
+  builds: they support Next.js 12–15 only. `npm run build` still writes site/ for Live Server.
 - No `dangerouslySetInnerHTML` / `innerHTML` with user content (JSON-LD uses escaped, static recipe data; the flying
   heart/basket are fixed SVG strings; flying ingredient chips use textContent).
-- firestore.rules allow-lists the user document's fields; a new saved field means updating the rules too. Favourites
+- backend/firestore.rules allow-lists the user document's fields; a new saved field means updating the rules too. Favourites
   and rating keys must be in recipeSlugs() (generated with lib/recipe-slugs.ts by scripts/sync-recipe-slugs.ts in
   prebuild; slugs are only ever added). New recipes → the rules file changes → the owner must republish it.
 - Security audit scripts (live Firebase, throwaway accounts): see the 2026-10-29 audit in README "Security".
@@ -397,7 +407,7 @@ tests/unit, tests/e2e    Vitest and Playwright
   background). public/brand/ holds cut-outs made from it (flood-fill of the navy from the edges): mark-*.webp (pan only,
   header) and lockup-light/dark-*.webp (full logo; light = navy lettering for cream pages). app/icon.png,
   app/apple-icon.png (on navy), app/opengraph-image.png and the jar badge (embedded PNG in public/jar-label.svg) come
-  from the same art. Internal names stay world-plate / wp (folder, package, storage keys, CSS classes).
+  from the same art. Internal names stay wp (storage keys, CSS classes).
 
 ## Code conventions
 - Server Components by default; `"use client"` only for interactivity/animation leaves.

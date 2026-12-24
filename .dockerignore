@@ -1,0 +1,17 @@
+**/node_modules
+**/.git
+**/.next
+**/out
+**/dist
+**/*.db
+**/*.db-*
+**/*.log
+**/*.tsbuildinfo
+**/.env*
+site
+*.zip
+.claude
+frontend/tests
+frontend/test-results
+frontend/playwright-report
+frontend/logo

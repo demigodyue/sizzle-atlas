@@ -1,0 +1,108 @@
+name: CI
+# Checks the website, the database, the Firebase rules and the real containers. The release workflow runs these first.
+on:
+  push:
+    branches: [develop, test]
+  pull_request:
+    branches: [develop, test, release, main]
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  flow:
+    name: Branch order
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Changes go develop, test, release, main
+        env:
+          FROM: ${{ github.head_ref }}
+          TO: ${{ github.base_ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          case "$TO:$FROM:$SAME_REPO" in
+            develop:feature/*:* | develop:hotfix/*:* | test:develop:true | release:test:true | main:release:true | main:hotfix/*:true) echo "ok" ;;
+            *) echo "::error::$FROM can't go into $TO. The order is feature/..., develop, test, release, main (or hotfix/... into main, then develop)."; exit 1 ;;
+          esac
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: No passwords or keys in the files or their history
+        run: docker run --rm -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
+      - run: npm ci --no-audit --no-fund
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build the site and its Amplify zip (without accounts, the keys are only in the release workflow)
+        run: npm run build:aws && unzip -tq sizzle-atlas-aws.zip
+      - name: Known security problems in packages
+        run: npm audit --omit=dev --audit-level=high
+
+  backend:
+    name: Backend and database
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
+      - run: npm ci --no-audit --no-fund
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - name: Migrations and recipes on an empty database
+        run: npm run db:check
+      - name: The recipe list in firestore.rules is up to date
+        run: npm run rules:check
+      - name: Firestore rules, in the emulator
+        run: npm run test:rules
+      - name: Known security problems in packages
+        run: npm audit --prefix backend --audit-level=high
+
+  containers:
+    name: Containers
+    needs: [frontend, backend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
+      - run: docker compose build
+      - run: docker compose up -d --wait --no-build
+      - name: Headers, speed limit and locks
+        run: npm run test:containers
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Browser tests on a computer and a phone
+        # Many test browsers at once look like one very fast visitor, so they get a higher speed limit.
+        run: |
+          REQUESTS_PER_SECOND=5000 docker compose up -d --wait --no-build
+          SITE=http://localhost:8080 npm run test:e2e
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --tail 200
+      - name: What the failed tests saw
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with: { name: test-results, path: frontend/test-results, if-no-files-found: ignore, retention-days: 7 }
