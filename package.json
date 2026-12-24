@@ -1,64 +1,37 @@
 {
-  "name": "world-plate",
-  "version": "0.1.0",
+  "name": "sizzle-atlas",
+  "version": "1.0.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev --webpack",
-    "predev": "npm run db:setup",
-    "build": "next build --webpack && node scripts/copy-site.mjs",
-    "build:aws": "node scripts/build-aws.mjs https://sizzleatlas.com",
-    "prebuild": "npm run db:setup && npm run rules",
-    "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:e2e": "playwright test",
-    "db:generate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs generate",
-    "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
-    "db:seed": "tsx --env-file-if-exists=.env.local db/seed.ts",
-    "db:setup": "npm run db:migrate && npm run db:seed",
-    "rules": "tsx scripts/sync-recipe-slugs.ts",
-    "db:studio": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs studio"
+  "workspaces": [
+    "frontend",
+    "database"
+  ],
+  "engines": {
+    "node": ">=22.18"
   },
-  "dependencies": {
-    "@libsql/client": "^0.18.0",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "drizzle-orm": "^0.45.4",
-    "embla-carousel": "^8.6.0",
-    "embla-carousel-react": "^8.6.0",
-    "firebase": "^12.19.0",
-    "lenis": "^1.3.26",
-    "lucide-react": "^1.57.0",
-    "motion": "^14.2.0",
-    "next": "16.4.6",
-    "next-themes": "^0.4.6",
-    "radix-ui": "^1.8.1",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "server-only": "^0.0.1",
-    "tailwind-merge": "^3.7.0",
-    "three": "^0.180.0",
-    "zod": "^4.6.7"
+  "scripts": {
+    "up": "docker compose up --build",
+    "dev": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "build:aws": "npm run build:aws --prefix frontend",
+    "lint": "eslint",
+    "typecheck": "npm run typecheck --prefix frontend && npm run typecheck --prefix database",
+    "test": "npm run test --prefix frontend",
+    "test:e2e": "npm run test:e2e --prefix frontend",
+    "test:containers": "node scripts/check-containers.mjs",
+    "test:rules": "docker compose run --rm --no-deps --build backend npm --prefix /code test",
+    "rules": "npm run rules --prefix frontend",
+    "rules:check": "npm run rules:check --prefix frontend",
+    "db:generate": "npm run generate --prefix database",
+    "db:migrate": "npm run migrate --prefix database",
+    "db:seed": "npm run seed --prefix database",
+    "db:setup": "npm run setup --prefix database",
+    "db:studio": "npm run studio --prefix database",
+    "db:check": "npm run check --prefix database"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
-    "@tailwindcss/postcss": "^4.3.3",
-    "@tailwindcss/turbopack": "^4",
-    "@types/node": "^24.19.2",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "@types/three": "^0.180.0",
-    "drizzle-kit": "^0.31.11",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "tailwindcss": "^4",
-    "tsx": "^4.23.15",
-    "typescript": "^5",
-    "vitest": "^5.0.4"
-  },
-  "engines": {
-    "node": ">=22.12"
+    "eslint-config-next": "16.4.6"
   },
   "allowScripts": {
     "esbuild@0.18.20": true,
